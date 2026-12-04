@@ -52,13 +52,86 @@ export function hasPublicKey(profile: any): boolean {
   })
 }
 
-export function publicIssuerProfile(profile: Record<string, any>) {
+/** The profile as another object's issuer or creator: public identity, no keys. */
+export function publicProfileRef(profile: Record<string, any>) {
   return {
     ...pick(profile, PROFILE_FIELDS),
     image: profile.image?.url ? { url: profile.image.url } : null,
+  }
+}
+
+export function publicIssuerProfile(profile: Record<string, any>) {
+  return {
+    ...publicProfileRef(profile),
     publicKey: (profile.publicKey || []).map((key: any) => ({
       ...pick(key, KEY_FIELDS),
       ...publicKeyMaterial(key),
     })),
   }
+}
+
+/** Public view of an achievement: its creator is shown as a public profile. */
+export function publicAchievement<T extends Record<string, any>>(achievement: T): T {
+  if (!achievement || typeof achievement !== 'object' || !('creator' in achievement)) return achievement
+  const { creator } = achievement
+  return { ...achievement, creator: creator && typeof creator === 'object' ? publicProfileRef(creator) : creator }
+}
+
+const VC_PROFILE_FIELDS = ['id', 'type', 'name', 'url', 'description', 'did']
+
+/**
+ * A profile inside a credential document, for display only. The signed
+ * document stays intact in storage; the public response never carries more
+ * than the whitelist (an imported document may embed any profile fields).
+ */
+export function publicDocumentProfile(profile: any) {
+  if (Array.isArray(profile)) return profile.map(publicDocumentProfile)
+  if (!profile || typeof profile !== 'object') return profile
+  const image = profile.image
+  return {
+    ...pick(profile, VC_PROFILE_FIELDS),
+    ...(typeof image === 'string' ? { image }
+      : image && typeof image === 'object' ? { image: pick(image, ['id', 'type', 'url']) } : {}),
+  }
+}
+
+/**
+ * Applies publicDocumentProfile to every `issuer` and `creator` anywhere in a
+ * credential document, whatever shape (lists of subjects, achievements or
+ * profiles) an imported document gives it.
+ */
+export function publicDocument<T>(node: T): T {
+  if (Array.isArray(node)) return node.map(publicDocument) as any
+  if (!node || typeof node !== 'object') return node
+  return Object.fromEntries(Object.entries(node).map(([key, value]) =>
+    [key, /(^|[/#:])(issuer|creator)$/.test(key) ? publicDocumentProfile(value) : publicDocument(value)])) as T
+}
+
+const CREATOR_FILTERS = ['id', 'documentId', 'name', 'did', 'didSlug']
+
+/**
+ * Public achievement queries may filter on the creator, but only by its public
+ * fields: a filter on a private one (the email) would answer yes/no about it.
+ */
+export function creatorQueryIsPublic(query: any): boolean {
+  const walkFilters = (node: any): boolean => {
+    if (!node || typeof node !== 'object') return true
+    return Object.entries(node).every(([key, value]) => {
+      if (key === 'creator' && value && typeof value === 'object') {
+        return Object.entries(value as object).every(([field, inner]) =>
+          field.startsWith('$') ? walkFilters({ creator: inner }) : CREATOR_FILTERS.includes(field))
+      }
+      return walkFilters(value)
+    })
+  }
+  // populate[creator][filters] filters the relation the same way.
+  const populatedCreator = query?.populate?.creator
+  const populateFiltersCreator = populatedCreator && typeof populatedCreator === 'object'
+    && JSON.stringify(populatedCreator).includes('"filters"')
+  const sorts = ([] as any[]).concat(query?.sort ?? []).flatMap(entry => typeof entry === 'string' ? entry.split(',') : [])
+  const sortsOnPublicFields = sorts.every(entry => {
+    const path = entry.trim().split(':')[0].split('.')
+    return path[0] !== 'creator' || path.length === 1 || CREATOR_FILTERS.includes(path[1])
+  })
+  return walkFilters(query?.filters) && !populateFiltersCreator && sortsOnPublicFields
 }

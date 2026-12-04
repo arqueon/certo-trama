@@ -5,6 +5,7 @@ import { normalizeAchievementMetadata, normalizeCriteria } from '../../../utils/
 
 import { factories } from '@strapi/strapi'
 import { isPublicCredential, publicVerification } from '../../credential/services/holder-access'
+import { creatorQueryIsPublic, publicAchievement } from '../../../utils/public-profile'
 import { achievementsCreatedTotal } from '../../../monitoring/metrics'
 
 interface Achievement {
@@ -84,6 +85,20 @@ async function callerOwnsAchievement(strapi: any, ctx: any): Promise<boolean | n
 }
 
 export default factories.createCoreController('api::achievement.achievement', ({ strapi }) => ({
+  // Both reads are public and accept ?populate=: a creator that comes back
+  // populated goes out as a public profile.
+  async find(ctx) {
+    if (!creatorQueryIsPublic(ctx.query)) return ctx.badRequest('Unsupported filter on the creator')
+    const response: any = await super.find(ctx)
+    return Array.isArray(response?.data) ? { ...response, data: response.data.map(publicAchievement) } : response
+  },
+
+  async findOne(ctx) {
+    if (!creatorQueryIsPublic(ctx.query)) return ctx.badRequest('Unsupported filter on the creator')
+    const response: any = await super.findOne(ctx)
+    return response?.data ? { ...response, data: publicAchievement(response.data) } : response
+  },
+
   async update(ctx) {
     const owns = await callerOwnsAchievement(strapi, ctx)
     if (owns === null) return ctx.notFound('Achievement not found')
@@ -176,6 +191,7 @@ export default factories.createCoreController('api::achievement.achievement', ({
         return ctx.notFound('Achievement not found')
       }
       
+      achievement.creator = publicAchievement(achievement).creator
       achievement.credentials = (achievement.credentials || []).filter(isPublicCredential)
         .map(rawCredential => publicVerification({ rawCredential }).rawCredential)
       ctx.set('Cache-Control', 'no-store')
@@ -197,7 +213,7 @@ export default factories.createCoreController('api::achievement.achievement', ({
         filters: { creator: { id: creatorId } },
         populate: ['criteria', 'image', 'alignment', 'skills', 'creator'],
       })
-      return { data: achievements }
+      return { data: achievements.map(publicAchievement) }
     } catch (err) {
       ctx.badRequest('Error fetching achievements by creator', { error: err })
     }
