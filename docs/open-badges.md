@@ -140,6 +140,22 @@ decisión 0012 in Potencia Común). Server side only, with
 hard-codes a document loader that downloads any context and cannot take
 `ecdsa-sd-2023`).
 
+**Instance switch: `EXTERNAL_VERIFICATION_ENABLED`** (backend environment,
+**off by default**; `true`, `1`, `yes` or `on` turn it on, anything else,
+including a typo, leaves it off; read on every call, restart the backend after
+changing it). While it is off, a Data Integrity or `Ed25519Signature2020`
+credential of another issuer is not verified and nothing remote is read (no DID
+document, JSON-LD context or status list). `POST /api/credentials/validate`,
+and the portal verification of a stored imported credential answer with a
+normal result, never a 500 and never `verified` (the import refuses with the
+same message, HTTP 400):
+`{ verified: false, code: 'external_verification_disabled', error: 'Verification of external credentials is disabled on this instance', checks: [{ check: 'proof', result: 'skipped', ... }] }`.
+`code` is the stable value to branch on. Credentials of this instance's own DID
+(`isLocalIssuerDid`) are verified exactly the same with the switch on or off,
+and so are this instance's legacy JWS credentials (issuer under
+`<server.url>/api/profiles/`). Any other issuer, whatever its proof, gets the
+answer above while the switch is off.
+
 - **Cryptosuites:** `eddsa-rdfc-2022`, `ecdsa-sd-2023`
   (`@digitalbazaar/ecdsa-sd-2023-cryptosuite` 3.4.1), `ecdsa-rdfc-2019`
   (P-256/P-384) and Linked Data `Ed25519Signature2020`.

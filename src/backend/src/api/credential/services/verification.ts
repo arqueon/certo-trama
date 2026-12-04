@@ -190,6 +190,7 @@ export default {
         verified,
         checks: content.valid ? external.checks : external.checks.map(check => check.check === 'proof'
           ? { check: 'proof', result: 'error', message: content.message } : check),
+        ...(external.code ? { code: external.code, error: external.error } : {}),
         credential: serializedCredential,
         rawCredential: credential
       };

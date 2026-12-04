@@ -123,7 +123,11 @@ async function verifyById() {
     verificationChecks.value = result.checks || null
 
     // With checks, the result panel explains the failure; without, an alert.
-    if (!result.verified && result.error && !result.checks?.length) {
+    // An instance that does not verify other issuers' credentials says so.
+    if (!result.verified && result.code === 'external_verification_disabled') {
+      error.value = t('verifier.errors.externalVerificationDisabled')
+    }
+    else if (!result.verified && result.error && !result.checks?.length) {
       error.value = result.error
     }
   }
@@ -168,7 +172,11 @@ async function verifyByJson() {
     verificationChecks.value = result.checks || null
 
     // With checks, the result panel explains the failure; without, an alert.
-    if (!result.verified && result.error && !result.checks?.length) {
+    // An instance that does not verify other issuers' credentials says so.
+    if (!result.verified && result.code === 'external_verification_disabled') {
+      error.value = t('verifier.errors.externalVerificationDisabled')
+    }
+    else if (!result.verified && result.error && !result.checks?.length) {
       error.value = result.error
     }
   }
