@@ -401,6 +401,7 @@
       "idRequired": "Saisissez l'identifiant du certificat",
       "jsonRequired": "Ajoutez le JSON du certificat",
       "verifyFailed": "Impossible de vérifier le certificat. Vérifiez l'identifiant et réessayez.",
+      "externalVerificationDisabled": "La vérification des certificats d'autres émetteurs est désactivée sur cette instance.",
       "invalidJsonFormat": "Format JSON invalide. Vérifiez le contenu.",
       "validateFailed": "Impossible de valider le certificat."
     },

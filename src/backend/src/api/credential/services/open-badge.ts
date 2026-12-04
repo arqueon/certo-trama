@@ -20,7 +20,7 @@ import { documentMismatches } from '../../../utils/signed-content'
 import { createRecipientIdentity } from '../../../utils/recipient-identity'
 import { isLocalDid, issuerDidDocument, profileDid } from '../../../utils/issuer-did'
 import { verifyDataIntegrity, verificationLoader, verifyCredentialStatus } from '../../../utils/data-integrity'
-import { isExternallyVerifiableProof, isLocalIssuerDid, safeFetchJson, verifyForeignCredential } from '../../../utils/external-verification'
+import { externalVerificationEnabled, isExternallyVerifiableProof, isLocalIssuerDid, safeFetchJson, verifyForeignCredential } from '../../../utils/external-verification'
 
 /**
  * The document being verified must say what was signed: a valid JWS over a
@@ -56,6 +56,23 @@ export default ({ strapi }) => ({
       // verifier-core, with the SSRF-safe loader (utils/external-verification).
       // Local credentials and JWS proofs keep the checks below.
       const firstProof = Array.isArray(credential.proof) ? credential.proof[0] : credential.proof;
+      // With the instance switch off, nothing of another issuer reaches the
+      // network, whatever its proof (or lack of one): only this instance's own
+      // DID and its legacy profile URLs keep the checks below.
+      const ownBase = String(strapi.config.get('server.url') || 'http://localhost:1337').replace(/\/+$/, '');
+      const own = isLocalIssuerDid(strapi, issuerIdentifier)
+        || (typeof issuerIdentifier === 'string' && issuerIdentifier.startsWith(`${ownBase}/api/profiles/`));
+      if (!own && !externalVerificationEnabled()) {
+        const disabled = await verifyForeignCredential(strapi, credential);
+        return {
+          verified: false,
+          proof: disabled.proof,
+          checks: disabled.checks,
+          error: disabled.error,
+          code: disabled.code,
+          credential: this.credentialSummary(credential),
+        };
+      }
       if (isExternallyVerifiableProof(firstProof) && !isLocalIssuerDid(strapi, issuerIdentifier)) {
         const external = await verifyForeignCredential(strapi, credential);
         return {
@@ -63,6 +80,7 @@ export default ({ strapi }) => ({
           proof: external.proof,
           checks: external.checks,
           ...(external.error ? { error: external.error } : {}),
+          ...(external.code ? { code: external.code } : {}),
           credential: this.credentialSummary(credential),
         };
       }
@@ -713,6 +731,8 @@ export default ({ strapi }) => ({
       // database looking like any other credential.
       const validation = await this.validateExternalCredential(vcData)
       if (!validation.verified) {
+        const { code, error } = validation as { code?: string; error?: string }
+        if (code) throw new Error(error || code)
         const failed = (validation.checks || []).filter((c) => c.result !== 'success').map((c) => c.check)
         throw new Error(`Credential failed verification (${failed.join(', ') || 'unknown'})`)
       }

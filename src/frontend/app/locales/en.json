@@ -410,6 +410,7 @@
       "idRequired": "Please enter a credential identifier",
       "jsonRequired": "Please enter credential JSON",
       "verifyFailed": "Failed to verify badge. Please check the identifier and try again.",
+      "externalVerificationDisabled": "Verification of credentials from other issuers is turned off on this instance.",
       "invalidJsonFormat": "Invalid JSON format. Please check your input.",
       "validateFailed": "Failed to validate badge."
     },

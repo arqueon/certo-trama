@@ -101,6 +101,10 @@ declared HTTPS or `did:web` verification method.
 ## Outbound requests (SSRF)
 
 Verifying someone else's credential means fetching URLs the credential chose.
+That verification is switched by `EXTERNAL_VERIFICATION_ENABLED` (**off by
+default**, see [open-badges.md](open-badges.md#verification-of-other-issuers-credentials)):
+while it is off, none of the reads below happen for another issuer's
+credential and the answer is `external_verification_disabled`.
 All of those reads go through `utils/external-verification/safe-fetch.ts`:
 
 - **`https:` on port 443 only**, no credentials in the URL; `localhost`,

@@ -14,6 +14,14 @@ const W3C_CONTEXTS = { 'https://w3id.org/citizenship/v4rc1': vector('citizenship
 const check = (result: any, id: string) => result.checks.find((entry: any) => entry.check === id)
 const offline = jest.fn(async (url: string) => { throw new Error(`unexpected fetch ${url}`) })
 
+// These tests cover the verification itself: the instance switch is on.
+// external-verification-switch.test.ts covers it off, the default.
+const previousSwitch = process.env.EXTERNAL_VERIFICATION_ENABLED
+beforeAll(() => { process.env.EXTERNAL_VERIFICATION_ENABLED = 'true' })
+afterAll(() => {
+  if (previousSwitch === undefined) delete process.env.EXTERNAL_VERIFICATION_ENABLED
+  else process.env.EXTERNAL_VERIFICATION_ENABLED = previousSwitch
+})
 beforeEach(() => { clearExternalDocumentCache(); offline.mockClear() })
 
 describe('ecdsa-sd-2023 (selective disclosure) through verifier-core', () => {

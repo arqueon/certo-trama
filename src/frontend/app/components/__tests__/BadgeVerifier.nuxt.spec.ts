@@ -36,4 +36,17 @@ describe('badgeVerifier', () => {
     expect(list.text()).not.toContain('did:key:z6Mk')
     expect(wrapper.text()).toContain('The issuer has revoked the credential')
   })
+
+  it('says so, in plain words, when the instance does not verify other issuers', async () => {
+    verifyBadge.mockResolvedValueOnce({
+      verified: false,
+      code: 'external_verification_disabled',
+      error: 'Verification of external credentials is disabled on this instance',
+      checks: [{ check: 'proof', result: 'skipped', message: 'Verification of external credentials is disabled on this instance' }],
+    })
+    const wrapper = await mountSuspended(BadgeVerifier, { props: { initialIdentifier: 'urn:uuid:2', autoVerify: true } })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Verification of credentials from other issuers is turned off on this instance.')
+    expect(wrapper.find('[data-testid="verification-checks"]').exists()).toBe(false)
+  })
 })
