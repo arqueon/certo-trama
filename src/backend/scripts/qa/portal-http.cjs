@@ -146,7 +146,7 @@ async function main() {
   ok(await jwtVerify(legacy.proof.jws, await importJWK(historicalKey.body.publicKeyJwk, 'EdDSA')), 'historical JWS verifies with the published key alone')
   const publicIssuer = await request(`/profiles/${issuer.id}/issuer`)
   ok(publicIssuer.status === 200, 'historical issuer URL stays available')
-  assert.deepEqual(Object.keys(publicIssuer.body).sort(), ['description', 'did', 'id', 'image', 'name', 'publicKey', 'url']); count++
+  assert.deepEqual(Object.keys(publicIssuer.body).sort(), ['description', 'did', 'didSlug', 'id', 'image', 'name', 'publicKey', 'url']); count++
   ok(!publicIssuer.text.includes(manager.email), 'public issuer hides the email')
   ok((await request(`/profiles/${holder.id}/issuer`)).status === 404, 'holder profiles are not public issuers')
   const mixed = await app.service('api::clr.clr').emitir({ subjectId: holder.id, issuerId: issuer.id, credentialIds: [credential.id, legacyRow.id] })
