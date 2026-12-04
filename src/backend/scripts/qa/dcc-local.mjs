@@ -32,7 +32,7 @@ if (process.argv.includes('--core')) {
       headers: { 'content-type': 'application/json' }, status: 200,
     })
   }
-  const { verifyCredential: verifyCore } = await import('@digitalcredentials/verifier-core')
+  const { verifyCredential: verifyCore } = await import('@digitalcredentials/verifier-core-beta11')
   const result = await verifyCore({ credential, knownDIDRegistries: [] })
   console.log(JSON.stringify(result))
 } else {

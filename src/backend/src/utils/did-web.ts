@@ -1,3 +1,5 @@
+import { safeFetchJson } from './external-verification/safe-fetch'
+
 export interface DidWebDocument {
   id?: string
   verificationMethod?: Array<{ id?: string; [key: string]: unknown }> | { id?: string; [key: string]: unknown }
@@ -31,10 +33,18 @@ export function didWebDocumentUrl(didUrl: string): string {
     : `https://${host}/.well-known/did.json`
 }
 
+/** Without an explicit fetcher, the document is read through the SSRF filter
+ * (public HTTPS only, checked DNS answers, bounded size and time). */
 export async function resolveDidWeb(
   didUrl: string,
-  fetcher: typeof fetch = fetch,
+  fetcher?: typeof fetch,
 ): Promise<DidWebDocument> {
+  if (!fetcher) {
+    const { body } = await safeFetchJson(didWebDocumentUrl(didUrl), {
+      accept: 'application/did+json, application/json',
+    })
+    return body as DidWebDocument
+  }
   const response = await fetcher(didWebDocumentUrl(didUrl), {
     headers: { Accept: 'application/did+json, application/json' },
     signal: AbortSignal.timeout(10000),

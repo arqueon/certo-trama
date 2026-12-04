@@ -193,6 +193,8 @@ export interface VerificationResult {
 
 export interface VerificationCheck {
   check: string
-  result: 'success' | 'warning' | 'error'
+  result: 'success' | 'warning' | 'error' | 'skipped'
   message?: string
+  /** not_revoked errors from the external verifier: why the status check failed */
+  reason?: 'revoked' | 'suspended' | 'unavailable' | 'issuer_mismatch'
 }

@@ -1,0 +1,53 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json"
+  ],
+  "id": "urn:uuid:3f7b1a52-6a0e-4f0e-9a2b-5c1d6e7f8a90",
+  "type": [
+    "VerifiableCredential",
+    "OpenBadgeCredential"
+  ],
+  "issuer": {
+    "id": "did:web:badges.other-issuer.example",
+    "type": [
+      "Profile"
+    ],
+    "name": "Example issuer"
+  },
+  "validFrom": "2026-01-15T00:00:00Z",
+  "validUntil": "2036-01-15T00:00:00Z",
+  "name": "Selective disclosure example badge",
+  "credentialSubject": {
+    "type": [
+      "AchievementSubject"
+    ],
+    "achievement": {
+      "id": "urn:uuid:7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
+      "type": [
+        "Achievement"
+      ],
+      "name": "Example achievement",
+      "description": "An achievement used only by automated tests.",
+      "criteria": {
+        "narrative": "Complete the example task."
+      }
+    },
+    "identifier": [
+      {
+        "type": "IdentityObject",
+        "identityHash": "learner@example.test",
+        "identityType": "emailAddress",
+        "hashed": false
+      }
+    ]
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "created": "2026-12-04T04:58:09Z",
+    "verificationMethod": "did:web:badges.other-issuer.example#key-p256",
+    "cryptosuite": "ecdsa-sd-2023",
+    "proofPurpose": "assertionMethod",
+    "proofValue": "u2V0BhVhANDB39_ZAD8IFLBo9fTrYKQYYcROPDDpQOelwKWNolzXcx4qNjJvNcWDMs2TDdAphHbNKUZOFL8WU6b2-XkZzk1gjgCQCfGoH8Eb0-rDqzYXUVffXuV1XOl3ga1cSvuHRa8ilbWCFWECbI1eE92RtU9dTwGd9_dOC27aqALyV51OcgzCa_xlIGDFcFldKeAFPSyERhMYv94DBeMjPCvchR0-jfS4g6MQaWECbWOBN4rdJUgXDBQCMV2ggpPeUxcTpFL2r1UEexhUc6xlV89VOUQBfGmdJVaqqSOgg7jygIRiGFb5XsiaEA6mfWEBt6AuPzzeJlCkaXiCy3AXRCKazTb-YbDBeoOpOkfIHC1eTZ-MuAmshbB1ggLDTg0YrsSWtl6lUvCASA9mJjEH9WECvNpXIjzc6yyQR7Zp-Ix16p7hVQmFsNafyjPsr_JP7QiMVx0LhebwIB6e-FQBKwiUBj87C_GxHcBDYkVZtzJI2WEAclkFSPyU9qshJ9rlXUatbpMGbCQKXmOZQ394zYQu3YhHO_9gcAFCJzULPI-OXH5-1sTsaes_JaNI-c2hDasM3owBYIGdmpJ-E2lNEK4uvm-cU8SXMTUGGwywr3LaoZPeLBfOnAVgggZEwOGhadneXWvSfDOA_gCc0bZ41YvjpDR-m89BbIkkCWCCdFZ7y8FY8KrcD8oudZ-ab8EpOS9J5mtzLh_3VXMSRd5AAAQIDBAUGBwgJCgsMERIT"
+  }
+}

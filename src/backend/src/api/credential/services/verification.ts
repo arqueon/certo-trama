@@ -5,8 +5,8 @@
 import { errors } from '@strapi/utils';
 import { credentialsVerifiedTotal } from '../../../monitoring/metrics';
 import { storedCredentialMismatches } from '../../../utils/signed-content';
-import { verificationLoader, verifyDataIntegrity } from '../../../utils/data-integrity';
 import { isLocalDid } from '../../../utils/issuer-did';
+import { isExternallyVerifiableProof, isLocalIssuerDid, verifyForeignCredential, verifySignedDocument } from '../../../utils/external-verification';
 const { ApplicationError } = errors;
 
 // Define interface for credential with all required properties
@@ -175,6 +175,26 @@ export default {
       }
     }
 
+    // Imported credentials of other issuers: one verifier-core run decides
+    // signature, issuer, dates and status, and its checks are returned as
+    // they are; the stored row must still match what was signed.
+    const document = credential.signedCredential;
+    if (document && isExternallyVerifiableProof(credential.proof?.[0])
+      && !isLocalIssuerDid(strapi, document.issuer?.id || document.issuer)) {
+      const external = await verifyForeignCredential(strapi, document);
+      const { proof: _proof, ...payload } = document;
+      const content = external.verified ? signedContentCheck(payload, credential) : { valid: true };
+      const verified = external.verified && content.valid;
+      credentialsVerifiedTotal.inc({ result: verified ? 'valid' : 'invalid' });
+      return {
+        verified,
+        checks: content.valid ? external.checks : external.checks.map(check => check.check === 'proof'
+          ? { check: 'proof', result: 'error', message: content.message } : check),
+        credential: serializedCredential,
+        rawCredential: credential
+      };
+    }
+
     // Imported Data Integrity documents have no local statusList relation.
     // Their signed status URL must still be checked on each portal verification.
     if (!credential.statusList && credential.signedCredential?.credentialStatus
@@ -235,7 +255,9 @@ export default {
       if (proof.type === 'DataIntegrityProof') {
         const document = credential.signedCredential;
         if (!document) return { valid: false, message: 'Signed Data Integrity document is missing' };
-        const result = await verifyDataIntegrity(document, await verificationLoader(strapi, document));
+        // Local issuers: eddsa-rdfc-2022 as before. Imported credentials of
+        // other issuers: verifier-core (ecdsa-sd-2023 derived proofs included).
+        const result = await verifySignedDocument(strapi, document);
         if (!result.valid) return result;
         // A root DID can contain multiple institutional profiles. The local
         // row must still belong to the profile that actually signed it.

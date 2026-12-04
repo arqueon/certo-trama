@@ -13,5 +13,8 @@ module.exports = {
     '^.+\\.tsx?$': 'ts-jest',
     '^.+\\.jsx?$': 'babel-jest',
   },
-  transformIgnorePatterns: ['node_modules/(?!(jose|@digitalcredentials|@digitalbazaar|base64url-universal|base58-universal)/)'],
+  // cborg (used by ecdsa-sd-2023) only declares an "import" export condition,
+  // which Jest's CommonJS resolver does not use.
+  moduleNameMapper: { '^cborg$': '<rootDir>/node_modules/cborg/cborg.js' },
+  transformIgnorePatterns: ['node_modules/(?!(jose|@digitalcredentials|@digitalbazaar|@interop|base64url-universal|base58-universal|klona|cborg|jsonld-document-loader|did-context|credentials-context|ed25519-signature-2020-context|x25519-key-agreement-2020-context|@scure/base)/)'],
 }

@@ -79,17 +79,72 @@ first use (`api::profile.issuer-keys`). The private key is encrypted at
 rest (AES-256-GCM, keyed by `SHA-256(ENCRYPTION_KEY)` —
 `src/backend/src/utils/key-encryption.ts`) in a content type
 (`issuer-key`) that has **no REST routes at all**, so it's unreachable
-except from server-side code. Verifying a credential issued by this
-instance checks the real Ed25519/JWS signature
-(`jose.jwtVerify`) against that key — see
-[open-badges.md](./open-badges.md#signing) and
-[open-badges.md](./open-badges.md#verification) for the full detail.
+except from server-side code; signing uses a non-extractable WebCrypto key.
 
-Externally-submitted (third-party-issued) OBv3 credentials using Ed25519
-compact JWS proofs are also checked cryptographically. HTTPS verification
-methods and `did:web` issuer documents are supported, with the proof bound to
-its declared verification method. Other proof suites and external status-list
-resolution remain unsupported.
+New credentials carry a W3C **`DataIntegrityProof` with the
+`eddsa-rdfc-2022` cryptosuite**, issued by the platform's `did:web`, whose DID
+document lists every active and retired public key. Older credentials and CLR
+envelopes keep a compact **JWS** (`EdDSA`) proof. Verifying a credential of
+this instance checks the real signature against those keys, plus that the
+stored row matches the signed payload — see
+[open-badges.md](./open-badges.md#signing) and
+[open-badges.md](./open-badges.md#verification).
+
+Credentials of **other issuers** are verified on the server with
+`@digitalcredentials/verifier-core` 2.0.0-beta.1 (`eddsa-rdfc-2022`,
+`ecdsa-sd-2023` derived proofs, `ecdsa-rdfc-2019`, `Ed25519Signature2020`;
+`did:key` and `did:web`; Bitstring status lists) — see
+[open-badges.md](./open-badges.md#verification-of-other-issuers-credentials).
+JWS proofs of other issuers are still checked with `jose` against their
+declared HTTPS or `did:web` verification method.
+
+## Outbound requests (SSRF)
+
+Verifying someone else's credential means fetching URLs the credential chose.
+All of those reads go through `utils/external-verification/safe-fetch.ts`:
+
+- **`https:` on port 443 only**, no credentials in the URL; `localhost`,
+  `*.localhost`, `*.local`, `*.internal`, `*.home.arpa`, `*.lan` and
+  single-label names are refused.
+- **Addresses are checked after DNS resolution**: every answer must be public
+  unicast. Private, loopback, link-local (including the cloud metadata address
+  `169.254.169.254`), CGNAT, multicast, reserved, unspecified, unique-local,
+  site-local, NAT64 (including `64:ff9b:1::/48`), 6to4, Teredo and
+  documentation addresses are refused, whether written as a literal or
+  returned by DNS; IPv6 must be global unicast (`2000::/3`), and an
+  IPv4-mapped address is judged as the IPv4 address it carries. The connection is
+  **pinned to the address that was checked**, so a second DNS answer
+  (rebinding) is never used.
+- **Redirects** are followed by hand, at most three, and every hop is checked
+  the same way before it is requested.
+- **Limits:** 8 s for the whole request including DNS and redirects, 1 MiB
+  body (also enforced while streaming; bodies that are not used are closed,
+  not drained), HTTP 200 and JSON only. The deadline starts before waiting for
+  a free slot: at most 8 such requests run at once per process and 64 wait.
+  A verified credential may read at most 6 distinct remote documents. Status
+  lists must inflate to at most 2 MiB. (A DNS lookup that outlives the
+  deadline is abandoned, not cancelled: Node cannot cancel `dns.lookup`.)
+- **Closed list of JSON-LD contexts.** Contexts come only from the copies
+  bundled with `@digitalcredentials/security-document-loader` (VC 1.1/2.0,
+  Data Integrity, Multikey, DID, Ed25519 2020, Bitstring Status List, Open
+  Badges 3.0.x). An unknown context fails verification; it is never
+  downloaded. Besides `did:web` documents, the only remote documents a
+  verification may read are the status lists its credential declares. JSON
+  schemas and registries named in a credential are not fetched.
+- **Cache:** remote documents are kept five minutes (at most 256 and 8 MiB),
+  so one credential cannot make the server repeat a fetch; a revocation can
+  take that long to show. Remote DID documents and status lists may only use
+  contexts of the closed list too.
+
+This covers `did:web` resolution (`utils/did-web.ts`), status lists
+(`utils/data-integrity.ts` and verifier-core), and the HTTPS verification
+methods of JWS proofs (`open-badge.ts`, without redirects). For those legacy
+JWS proofs the key must sit under the issuer's own identifier (same DID, same
+HTTPS origin or `did:web` host, or for this instance the profile the issuer
+URL names); two issuers sharing one HTTPS origin cannot be told apart there. Wallet DID resolution
+(`utils/wallet-presentation.ts`) has its own equivalent filter. Webhook and
+chat-alert URLs are configured inside the instance, not taken from
+credentials, and are not covered by this filter.
 
 ## Secrets inventory
 

@@ -1,0 +1,53 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json"
+  ],
+  "id": "urn:uuid:3f7b1a52-6a0e-4f0e-9a2b-5c1d6e7f8a90",
+  "type": [
+    "VerifiableCredential",
+    "OpenBadgeCredential"
+  ],
+  "issuer": {
+    "id": "did:key:zDnaepBuvsQ8cpsWrVKw8fbpGpvPeNSjVPTWoq6cRqaYzBKVP",
+    "type": [
+      "Profile"
+    ],
+    "name": "Example issuer"
+  },
+  "validFrom": "2026-01-15T00:00:00Z",
+  "validUntil": "2036-01-15T00:00:00Z",
+  "name": "Selective disclosure example badge",
+  "credentialSubject": {
+    "type": [
+      "AchievementSubject"
+    ],
+    "achievement": {
+      "id": "urn:uuid:7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
+      "type": [
+        "Achievement"
+      ],
+      "name": "Example achievement",
+      "description": "An achievement used only by automated tests.",
+      "criteria": {
+        "narrative": "Complete the example task."
+      }
+    },
+    "identifier": [
+      {
+        "type": "IdentityObject",
+        "identityHash": "learner@example.test",
+        "identityType": "emailAddress",
+        "hashed": false
+      }
+    ]
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "created": "2026-12-04T04:58:09Z",
+    "verificationMethod": "did:key:zDnaepBuvsQ8cpsWrVKw8fbpGpvPeNSjVPTWoq6cRqaYzBKVP#zDnaepBuvsQ8cpsWrVKw8fbpGpvPeNSjVPTWoq6cRqaYzBKVP",
+    "cryptosuite": "ecdsa-sd-2023",
+    "proofPurpose": "assertionMethod",
+    "proofValue": "u2V0BhVhA6bIYcCF4z__8XBkFvqQRIon1eBjeyIa6Y_elE3bWBK7uXRU-qykFWUgEOmaPI4hbmq-5Vjtg-5bN4HMuWwbJG1gjgCQCLTY87DLpE1oMmEM-mXkSFEEBVRXO5nZ-DCAY56gje3SFWECRQw3buSerReHFq0kYIKgqh2hKoiJuilzdHNVL0YSOfmfEiACbwq8vJXqmj3LaRrjyTePRelrsASGc-cBO5-2UWED-E9LJ0SHWiyU7-p0LWAKCciFIFpasNAduFcm0u-uGIiZKUuxIVRdc7LyU9I2xM390ye7yRPLkuhjPmOxqnXSWWEDdcYCPyA1SAADNEU-y11IxWSaJShicszPIIT9CjBlv08wWon5pnH7q8_nXrD6DFsebPXZu0Z8g4U58F0ZxTx3CWEDYZ9y5IUny5uPqQ4zwupsZfsmLQiHkSd4PPH91Mia3yfCi6iTYvFPvYF6_9Dj5AAPFA98I691Mn6j8rq9deXS0WED7ao9EzYNnA1k9nws7nxMbFidyDIwvvbvOJXvYhP4UU9wjfYh0_WzvslK_8CbtP_tEFhN-paJRiBTQDGMAaCO4owBYIMvqiz-jCMeLmVQ75jfykvnBmsI6jHB7sEZ1UPlrI2v3AVggaAWO09Rj9xdcvt5sdfaHkGU0wZebmKDRuywgDGJ6xp4CWCCVy3XXhTTC4SqKMDgtFS97NHiMqs5B9u_amJcdsbqQV5AAAQIDBAUGBwgJCgsMDQ4P"
+  }
+}

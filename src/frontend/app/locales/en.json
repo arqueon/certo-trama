@@ -412,6 +412,22 @@
       "verifyFailed": "Failed to verify badge. Please check the identifier and try again.",
       "invalidJsonFormat": "Invalid JSON format. Please check your input.",
       "validateFailed": "Failed to validate badge."
+    },
+    "checksTitle": "What was checked",
+    "checks": {
+      "format": "Credential format",
+      "proof": "Signature",
+      "issuer": "Issuer",
+      "valid_from": "Valid from",
+      "expiration": "Not expired",
+      "not_expired": "Not expired",
+      "not_revoked": "Not revoked"
+    },
+    "checkResult": {
+      "success": "passed",
+      "error": "failed",
+      "warning": "warning",
+      "skipped": "not applicable"
     }
   },
   "certificateCard": {

@@ -103,10 +103,9 @@ export async function verifyCredentialStatus(strapi: any, document: any) {
       if (url.origin !== new URL(didWebDocumentUrl(did)).origin || url.username || url.password) {
         throw new Error('Status list must be hosted by the issuer')
       }
-      const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(10000),
-        headers: { Accept: 'application/vc+ld+json, application/ld+json, application/json' } })
-      if (!response.ok) throw new Error(`Status list returned HTTP ${response.status}`)
-      list = await response.json()
+      const { safeFetchJson } = await import('./external-verification/safe-fetch')
+      list = (await safeFetchJson(url.href, { maxRedirects: 0,
+        accept: 'application/vc+ld+json, application/ld+json, application/json' })).body
     }
     if (list.id !== entry.statusListCredential) throw new Error('Status list identifier mismatch')
     lists.set(entry.statusListCredential, list)
