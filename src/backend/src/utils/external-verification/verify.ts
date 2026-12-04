@@ -32,6 +32,8 @@ export interface ExternalVerification {
   checks: VerificationCheck[]
   /** First failure, in one sentence, when not verified. */
   error?: string
+  /** Stable machine-readable reason when verification did not run (see switch.ts). */
+  code?: string
 }
 
 export interface ExternalVerifyOptions extends Omit<ExternalLoaderOptions, 'remoteDocuments'> {

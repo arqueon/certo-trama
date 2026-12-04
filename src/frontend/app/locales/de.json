@@ -401,6 +401,7 @@
       "idRequired": "Bitte geben Sie eine Nachweis-ID ein",
       "jsonRequired": "Bitte fügen Sie das JSON des Nachweises ein",
       "verifyFailed": "Der Nachweis konnte nicht geprüft werden. Bitte ID prüfen und erneut versuchen.",
+      "externalVerificationDisabled": "Die Prüfung von Nachweisen anderer Aussteller ist auf dieser Instanz ausgeschaltet.",
       "invalidJsonFormat": "Ungültiges JSON-Format. Bitte Eingabe prüfen.",
       "validateFailed": "Der Nachweis konnte nicht validiert werden."
     },

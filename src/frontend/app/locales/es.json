@@ -410,6 +410,7 @@
       "idRequired": "Escribe el identificador de la credencial",
       "jsonRequired": "Agrega el JSON de la credencial",
       "verifyFailed": "No se pudo verificar la credencial. Revisa el identificador e inténtalo de nuevo.",
+      "externalVerificationDisabled": "La verificación de credenciales de otros emisores está desactivada en esta instancia.",
       "invalidJsonFormat": "El formato JSON no es válido. Revisa el contenido.",
       "validateFailed": "No se pudo validar la credencial."
     },
