@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMounted } from '@vueuse/core'
-import { credentialMetadata, didWebDomain, qualificationLabel, resolvedResults, resultAnchor } from '~/utils/credential-metadata'
+import { credentialMetadata, didWebDomain, qualificationLabel, resolvedResults, resultAnchor, skillFrameworks } from '~/utils/credential-metadata'
 import { safeHttpUrl } from '~/utils/portal'
 
 // Detalle de una credencial en la dirección B «Insignia viva»: la insignia y su
@@ -25,7 +25,8 @@ const mounted = useMounted()
 const signedIn = computed(() => mounted.value && authStore.isAuthenticated)
 
 const raw = computed(() => props.result?.rawCredential)
-const info = computed(() => credentialMetadata(props.credential, raw.value))
+const marcos = skillFrameworks(useRuntimeConfig().public)
+const info = computed(() => credentialMetadata(props.credential, raw.value, marcos))
 const evaluated = computed(() => resolvedResults(props.credential))
 const checks = computed<any[]>(() => props.result?.checks || [])
 const failed = (name: string) => checks.value.some(c => c.check === name && c.result === 'error')
@@ -406,7 +407,7 @@ async function copy() {
   box-shadow: 0 0 0 8px rgba(99, 171, 208, .18), var(--mc-sombra-alta);
 }
 .mc-detalle__insignia img { width: 100%; height: 100%; object-fit: contain; }
-.mc-detalle__sin-imagen { font-size: 4.5rem; color: var(--mc-enlace, #3a4a80); }
+.mc-detalle__sin-imagen { font-size: 4.5rem; color: var(--mc-enlace, #3d5372); }
 .mc-detalle__titulo { display: grid; gap: .45rem; justify-items: center; min-width: 0; }
 .mc-detalle__titulo .mc-etiqueta { opacity: .85; }
 .mc-detalle__titulo h1 { font-size: clamp(1.7rem, 6vw, 2.6rem); }

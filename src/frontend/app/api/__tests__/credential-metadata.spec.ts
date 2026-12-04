@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { credentialMetadata, criteriaText, didWebDomain, fieldOfStudyLabel, LEGACY_SKILLS_FRAMEWORKS, qualificationLabel, resolvedResults, resultAnchor, SKILLS_FRAMEWORK } from '../../utils/credential-metadata'
+import { credentialMetadata, criteriaText, didWebDomain, fieldOfStudyLabel, qualificationLabel, resolvedResults, resultAnchor, skillFrameworks, skillsOf, DEFAULT_SKILLS_FRAMEWORK } from '../../utils/credential-metadata'
 describe('presentación 0023', () => {
   it('muestra nombre firmado, tipo español y nivel declarado', () => {
     const info = credentialMetadata({ credentialSubject: { name: 'Titular firmada', term: '2026-B', creditsEarned: 0, achievement: { achievementType: 'MicroCredential', inLanguage: 'es', creditsAvailable: 2, alignment: [{ targetName: 'nivel_6', targetFramework: 'Marco Nacional de Cualificaciones (SEP)' }] } } }, { recipient: { name: 'Perfil modificado' } })
@@ -25,16 +25,23 @@ describe('presentación 0023', () => {
     expect(criteriaText(nuevo)).toBe(nuevo)
     expect(credentialMetadata({ credentialSubject: { achievement: { fieldOfStudy: 'cinef_06 · TIC' } } }).fieldOfStudy).toBe('TIC')
   })
-  it.each([SKILLS_FRAMEWORK, ...LEGACY_SKILLS_FRAMEWORKS])('reconoce «%s» como marco de habilidades', (framework) => {
-    const info = credentialMetadata({ credentialSubject: { achievement: { alignment: [
-      { targetName: 'Diseño de rúbricas', targetType: 'ceasn:Competency', targetFramework: framework },
-    ] } } })
-    expect(info.skills.map((s: any) => s.name)).toEqual(['Diseño de rúbricas'])
-    expect(info.outcomes).toEqual([])
+  it('sin configuración usa el nombre neutro y ningún nombre anterior', () => {
+    expect(DEFAULT_SKILLS_FRAMEWORK).toBe('Habilidades')
+    expect(skillFrameworks({})).toEqual(['Habilidades'])
+    expect(skillFrameworks({ skillsFramework: '  ', skillsFrameworksLegacy: '' })).toEqual(['Habilidades'])
   })
-  it('emite y muestra el marco nuevo; el histórico solo se lee', () => {
-    expect(SKILLS_FRAMEWORK).toBe('Habilidades UdeG')
-    expect(LEGACY_SKILLS_FRAMEWORKS).toEqual(['Habilidades UDGPlus'])
+  it('toma de la configuración el marco actual y los anteriores', () => {
+    expect(skillFrameworks({ skillsFramework: 'Habilidades UdeG', skillsFrameworksLegacy: ' Habilidades UDGPlus , Otro marco ,' }))
+      .toEqual(['Habilidades UdeG', 'Habilidades UDGPlus', 'Otro marco'])
+  })
+  it.each(['Habilidades UdeG', 'Habilidades UDGPlus'])('lee «%s» ya emitida como habilidad, por su tipo aunque no haya configuración y por su nombre si falta el tipo', (framework) => {
+    const alignment = (extra: object) => ({ credentialSubject: { achievement: { alignment: [{ targetName: 'Diseño de rúbricas', targetFramework: framework, ...extra }] } } })
+    const configured = skillFrameworks({ skillsFramework: 'Habilidades UdeG', skillsFrameworksLegacy: 'Habilidades UDGPlus' })
+    for (const info of [credentialMetadata(alignment({ targetType: 'ceasn:Competency' })), credentialMetadata(alignment({}), undefined, configured)]) {
+      expect(info.skills.map((s: any) => s.name)).toEqual(['Diseño de rúbricas'])
+      expect(info.outcomes).toEqual([])
+      expect(info.otherAlignments).toEqual([])
+    }
   })
   it('reconoce como habilidad cualquier alignment ceasn:Competency, con el marco que nombre cada instancia', () => {
     const skills = skillsOf([

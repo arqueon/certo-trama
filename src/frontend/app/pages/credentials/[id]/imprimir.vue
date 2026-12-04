@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import QRCode from 'qrcode'
-import { credentialMetadata } from '~/utils/credential-metadata'
+import { credentialMetadata, skillFrameworks } from '~/utils/credential-metadata'
 import { safeHttpUrl } from '~/utils/portal'
 definePageMeta({ middleware: ['auth'], layout: false })
 const branding = useBranding()
@@ -10,7 +10,8 @@ const id = String(route.params.id || '')
 const { holderData, holderLoading } = useHolderCredential(id)
 const credential = computed(() => holderData.value?.credential)
 const raw = computed(() => holderData.value?.rawCredential)
-const info = computed(() => credentialMetadata(credential.value, raw.value))
+const marcos = skillFrameworks(useRuntimeConfig().public)
+const info = computed(() => credentialMetadata(credential.value, raw.value, marcos))
 const verifyUrl = `${useWebsiteUrl()}/credentials/${encodeURIComponent(id)}`
 const qr = ref('')
 const image = computed(() => {

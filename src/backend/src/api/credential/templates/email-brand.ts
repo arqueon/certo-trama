@@ -1,6 +1,6 @@
 // Nombre del sistema y contacto de soporte en los correos al titular.
 // Configurables por despliegue; por omisión, los del proyecto original.
-//   EMAIL_BRAND_NAME      p. ej. «Verificación de credenciales digitales · Universidad de Guadalajara»
+//   EMAIL_BRAND_NAME      p. ej. «Verificación de credenciales digitales · Instituto de Ejemplo»
 //   EMAIL_SUPPORT_ADDRESS correo de soporte que aparece en el mensaje
 //   EMAIL_BRAND_COLOR     color de la cabecera y del botón principal (#rrggbb)
 //   EMAIL_LINKEDIN_ORG_ID id de la página de LinkedIn de quien emite; sin él, el
