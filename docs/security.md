@@ -72,6 +72,29 @@ logging doesn't yet cover every mutating action, only these three.
 Multi-tenancy and richer RBAC roles beyond Reviewer/Viewer remain
 future work.
 
+### Limiting the profiles a user can act with
+
+A service user (for example the account of an external console that issues
+credentials) can be limited to an explicit list of profiles. Set
+`PROFILE_ALLOWLIST` in the backend environment to a JSON object that maps a
+username (or numeric user id) to the profile ids that user may use:
+
+```
+PROFILE_ALLOWLIST='{"service-user":[3,7]}'
+```
+
+A listed user can create or change achievements, issue, batch-issue, revoke,
+renew and rotate keys only with those profiles, on top of the usual owner
+rule; any other profile answers `403` and writes an `audit-log-entry` with
+action `profile.use_denied`. Users that are not listed are not affected, and
+without the variable nothing changes. A value that is not valid JSON, or whose
+lists are not positive integers, refuses every profile for everyone until it
+is fixed (fail closed). The variable is read when the process starts, so
+restart the backend after changing it. A single-profile instance needs no
+configuration; a multi-organization instance should list, for the service
+user, the profiles of its organizations (those with a `didSlug`, decision 0005)
+and not the platform profile unless that user must sign with the platform DID.
+
 ## Credential signing & verification
 
 Each issuer profile has its own Ed25519 keypair, generated automatically on

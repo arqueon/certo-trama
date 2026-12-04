@@ -386,6 +386,7 @@ export default factories.createCoreController('api::profile.profile', ({ strapi 
     }
 
     const { id } = ctx.params
+    if (!/^[1-9]\d*$/.test(String(id))) return ctx.badRequest('Invalid profile id')
     const multiTenancy = strapi.service('api::profile.multi-tenancy')
     const owns = await multiTenancy.userOwnsProfile(ctx.state.user.id, parseInt(id, 10))
     if (!owns) {

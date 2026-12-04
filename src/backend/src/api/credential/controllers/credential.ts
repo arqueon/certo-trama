@@ -53,6 +53,19 @@ async function callerOwnsIssuer(ctx, issuerProfileId): Promise<boolean> {
   return strapi.service('api::profile.multi-tenancy').userOwnsProfile(ctx.state.user.id, issuerProfileId)
 }
 
+/** An issuer sent in a create/update body must be a profile the caller may use. */
+async function bodyIssuerAllowed(ctx, data: Record<string, any>): Promise<boolean> {
+  if (!('issuer' in data) || data.issuer === null || data.issuer === undefined) return true
+  const raw = data.issuer
+  const picked = typeof raw === 'object'
+    ? (raw.connect ?? raw.set ?? raw.id ?? raw.documentId)
+    : raw
+  const first = Array.isArray(picked) ? picked[0] : picked
+  const id = Number(typeof first === 'object' && first ? first.id : first)
+  if (!Number.isInteger(id)) return false
+  return callerOwnsIssuer(ctx, id)
+}
+
 export default factories.createCoreController('api::credential.credential', ({ strapi }) => ({
   /**
    * Custom method to issue a new Open Badge credential
@@ -290,6 +303,13 @@ export default factories.createCoreController('api::credential.credential', ({ s
         if (!canAccess) {
           return ctx.forbidden('Only the issuer can renew this credential')
         }
+        // The new credential is signed by the achievement's creator.
+        const withCreator: any = existing.achievement?.id
+          ? await strapi.entityService.findOne('api::achievement.achievement', existing.achievement.id, { populate: ['creator'] })
+          : null
+        if (withCreator?.creator?.id && !(await multiTenancy.userOwnsProfile(ctx.state.user.id, withCreator.creator.id))) {
+          return ctx.forbidden('Only the issuer can renew this credential')
+        }
       } else {
         return ctx.unauthorized('You must be logged in to renew credentials')
       }
@@ -462,7 +482,15 @@ export default factories.createCoreController('api::credential.credential', ({ s
     if (['publicRecipientName', 'publicLinkActive', 'signedCredential'].some(k => k in data)) {
       return ctx.badRequest('Privacy is controlled by the holder; signed documents are created internally')
     }
+    if (!(await bodyIssuerAllowed(ctx, data))) return ctx.forbidden('Cannot use that issuer profile')
     return super.create(ctx)
+  },
+
+  async delete(ctx) {
+    const credential = await strapi.service('api::credential.holder-access').find(ctx.params.id)
+    if (!credential) return ctx.notFound('Credential not found')
+    if (!(await callerOwnsIssuer(ctx, credential.issuer?.id))) return ctx.forbidden()
+    return super.delete(ctx)
   },
 
   async update(ctx) {
@@ -472,6 +500,7 @@ export default factories.createCoreController('api::credential.credential', ({ s
     }
     const credential = await strapi.service('api::credential.holder-access').find(ctx.params.id)
     if (!credential || !(await callerOwnsIssuer(ctx, credential.issuer?.id))) return ctx.forbidden()
+    if (!(await bodyIssuerAllowed(ctx, data))) return ctx.forbidden('Cannot use that issuer profile')
     return super.update(ctx)
   },
 

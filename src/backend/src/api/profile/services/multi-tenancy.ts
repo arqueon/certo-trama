@@ -5,6 +5,8 @@
  * Scopes queries to the authenticated user's owned profiles and related data
  */
 
+import { allowedProfilesFor, getProfileAllowlist } from '../../../utils/profile-allowlist';
+
 export default () => ({
   /**
    * Get all profiles accessible to a user.
@@ -64,10 +66,45 @@ export default () => ({
   },
 
   /**
+   * Explicit list of profiles a user may act with (PROFILE_ALLOWLIST).
+   * Users that are not in the list are not affected. A profile outside the
+   * list is refused and the refusal is audited.
+   */
+  async profileAllowedForUser(userId: number, profileId: number): Promise<boolean> {
+    const allowlist = getProfileAllowlist();
+    // Without configuration this costs nothing: no user lookup.
+    if (!allowlist.invalid && allowlist.byUser.size === 0) return true;
+
+    const user = allowlist.invalid ? null : ((await strapi.entityService.findOne('plugin::users-permissions.user', userId)) as any);
+    // A user that cannot be found cannot be matched by name: refuse (fail closed).
+    if (!allowlist.invalid && !user) return this.denyProfile(userId, profileId, 'user-not-found');
+    const allowed = allowedProfilesFor(user ?? { id: userId }, allowlist);
+    if (allowed === undefined || allowed.has(Number(profileId))) return true;
+
+    return this.denyProfile(userId, profileId, allowlist.invalid ? 'invalid-allowlist' : 'not-in-allowlist');
+  },
+
+  async denyProfile(userId: number, profileId: number, reason: string): Promise<boolean> {
+    try {
+      await strapi.service('api::audit-log-entry.audit-log').record({
+        action: 'profile.use_denied',
+        entityType: 'profile',
+        entityId: profileId,
+        actorId: userId,
+        metadata: { reason },
+      });
+    } catch (error) {
+      strapi.log?.error?.(`[multi-tenancy] could not audit a refused profile (user ${userId}, profile ${profileId}, ${reason}): ${(error as Error).message}`);
+    }
+    return false;
+  },
+
+  /**
    * Check if a user can access a profile.
    * Returns true if the user owns it, or if the profile has no owner (legacy resource).
    */
   async userOwnsProfile(userId: number, profileId: number): Promise<boolean> {
+    if (!(await this.profileAllowedForUser(userId, profileId))) return false;
     // `owner` must be populated: without it profile.owner is always undefined,
     // every profile looked "legacy" and this returned true for any user.
     const profile = (await strapi.entityService.findOne('api::profile.profile', profileId, {
