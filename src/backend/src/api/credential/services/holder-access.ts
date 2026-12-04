@@ -1,4 +1,5 @@
 import { hiddenRecipientName } from '../../../utils/hidden-recipient'
+import { publicAchievement, publicIssuerProfile } from '../../../utils/public-profile'
 
 /** Holder access never inherits the legacy null-owner exception for issuers. */
 export const isCredentialOwner = (credential: any, userId: unknown): boolean =>
@@ -17,6 +18,11 @@ export function publicVerification(result: any) {
   delete copy.rawCredential.subjectMetadata0023
   delete copy.rawCredential.achievementMetadata0023
   if (copy.rawCredential.achievement) delete copy.rawCredential.achievement.metadata0023
+  // The issuer (and an achievement's creator) go out as public profiles only.
+  if (copy.rawCredential.issuer && typeof copy.rawCredential.issuer === 'object') {
+    copy.rawCredential.issuer = publicIssuerProfile(copy.rawCredential.issuer)
+  }
+  if (copy.rawCredential.achievement) copy.rawCredential.achievement = publicAchievement(copy.rawCredential.achievement)
   delete copy.rawCredential.signedCredential
   // A compact JWS exposes its payload even without a verification key.
   delete copy.rawCredential.proof
