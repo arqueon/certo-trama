@@ -90,7 +90,25 @@ describe('credentials of a local organization take the local path', () => {
 })
 
 describe('credentials of other issuers take the external path', () => {
+  const previous = process.env.EXTERNAL_VERIFICATION_ENABLED
+  afterEach(() => {
+    if (previous === undefined) delete process.env.EXTERNAL_VERIFICATION_ENABLED
+    else process.env.EXTERNAL_VERIFICATION_ENABLED = previous
+  })
+
+  test('with the instance switch off (default) a foreign credential is not verified and nothing is fetched', async () => {
+    delete process.env.EXTERNAL_VERIFICATION_ENABLED
+    const strapi: any = { config: { get: () => `https://${HOST}` }, db: { query: () => ({}) } }
+    const fetcher = jest.spyOn(global, 'fetch').mockRejectedValue(new Error('Network forbidden'))
+    try {
+      const result: any = await openBadge({ strapi }).validateExternalCredential(vector('ob3-did-key-derived.json'))
+      expect(result).toMatchObject({ verified: false, code: 'external_verification_disabled' })
+      expect(fetcher).not.toHaveBeenCalled()
+    } finally { fetcher.mockRestore() }
+  })
+
   test('ecdsa-sd-2023 from a foreign did:key is verified by verifier-core', async () => {
+    process.env.EXTERNAL_VERIFICATION_ENABLED = 'true'
     const strapi: any = { config: { get: () => `https://${HOST}` }, db: { query: () => ({}) } }
     const result = await openBadge({ strapi }).validateExternalCredential(vector('ob3-did-key-derived.json'))
     expect(result).toMatchObject({ verified: true, proof: 'DataIntegrityProof/ecdsa-sd-2023' })
