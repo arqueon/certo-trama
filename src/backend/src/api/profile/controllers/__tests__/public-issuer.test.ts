@@ -66,6 +66,8 @@ describe('public profile routes', () => {
     ['a missing profile', null],
     ['a holder profile', { ...row, profileType: 'Recipient', publicKey: [] }],
     ['a holder profile with a key component without material', { ...row, profileType: 'Recipient', publicKey: [{ identifier: 'k', type: 't', controller: 'c' }] }],
+    ['a holder profile with a JWK that has no key value', { ...row, profileType: 'Recipient', publicKey: [{ publicKeyJwk: { kty: 'OKP' } }] }],
+    ['a holder profile with a truncated multibase', { ...row, profileType: 'Recipient', publicKey: [{ publicKeyMultibase: 'z6Mk' }] }],
   ])('answers not found for %s', async (_label, profile) => {
     const { controller, ctx } = setup(profile)
     expect(await controller.getIssuer(ctx)).toBe('not-found')
@@ -91,7 +93,7 @@ describe('public profile routes', () => {
   })
 
   it.each([
-    ['z6MkPublic', true], ['MCowBQYDK2VwAyEApublic', true], ['zrv2Secret', false], ['MC4CAQAwBQYDSecret', false],
+    [`z6Mk${'a'.repeat(44)}`, true], [`MCowBQYDK2Vw${'A'.repeat(48)}`, true], [`zrv2${'a'.repeat(44)}`, false], [`MC4CAQAwBQYD${'A'.repeat(48)}`, false],
   ])('publishes publicKeyMultibase %s only if it is public', async (publicKeyMultibase, published) => {
     const { controller, ctx } = setup({ ...row, publicKey: [{ identifier: 'k', publicKeyMultibase }] })
     expect((await controller.getIssuer(ctx)).publicKey[0].publicKeyMultibase).toBe(published ? publicKeyMultibase : undefined)

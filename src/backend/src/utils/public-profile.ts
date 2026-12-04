@@ -10,7 +10,7 @@ const JWK_MEMBERS = ['kty', 'crv', 'x', 'y', 'n', 'e', 'kid', 'alg', 'use', 'key
 const KEY_FIELDS = ['identifier', 'type', 'controller', 'expirationDate', 'revoked']
 // Public multikey prefixes (Ed25519, X25519, P-256, secp256k1), plus the base64
 // SPKI that migrated rows hold in this field. A secret key matches none.
-const PUBLIC_MULTIBASE = /^(z6Mk|z6LS|zDn|zQ3s|MCowBQYDK2Vw)/
+const PUBLIC_MULTIBASE = /^(z6Mk|z6LS|zDn|zQ3s|MCowBQYDK2Vw)[A-Za-z0-9+/=]{40,}$/
 // didSlug only exists on instances that give each issuer its own did:web.
 const PROFILE_FIELDS = ['id', 'name', 'url', 'description', 'did', 'didSlug']
 
@@ -45,7 +45,11 @@ function publicKeyMaterial(key: any) {
 
 /** A component with only metadata is not evidence that a profile ever signed. */
 export function hasPublicKey(profile: any): boolean {
-  return !!profile.publicKey?.some((key: any) => Object.keys(publicKeyMaterial(key)).length)
+  const hasValue = (jwk: any): boolean => !!(jwk?.x || jwk?.n || jwk?.jwk?.some(hasValue))
+  return !!profile.publicKey?.some((key: any) => {
+    const material = publicKeyMaterial(key)
+    return hasValue(material.publicKeyJwk) || !!material.publicKeyMultibase
+  })
 }
 
 export function publicIssuerProfile(profile: Record<string, any>) {
