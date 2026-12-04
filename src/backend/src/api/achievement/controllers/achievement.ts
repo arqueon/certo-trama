@@ -5,7 +5,7 @@ import { normalizeAchievementMetadata, normalizeCriteria } from '../../../utils/
 
 import { factories } from '@strapi/strapi'
 import { isPublicCredential, publicVerification } from '../../credential/services/holder-access'
-import { publicAchievement } from '../../../utils/public-profile'
+import { creatorQueryIsPublic, publicAchievement } from '../../../utils/public-profile'
 import { achievementsCreatedTotal } from '../../../monitoring/metrics'
 
 interface Achievement {
@@ -88,11 +88,13 @@ export default factories.createCoreController('api::achievement.achievement', ({
   // Both reads are public and accept ?populate=: a creator that comes back
   // populated goes out as a public profile.
   async find(ctx) {
+    if (!creatorQueryIsPublic(ctx.query)) return ctx.badRequest('Unsupported filter on the creator')
     const response: any = await super.find(ctx)
     return Array.isArray(response?.data) ? { ...response, data: response.data.map(publicAchievement) } : response
   },
 
   async findOne(ctx) {
+    if (!creatorQueryIsPublic(ctx.query)) return ctx.badRequest('Unsupported filter on the creator')
     const response: any = await super.findOne(ctx)
     return response?.data ? { ...response, data: publicAchievement(response.data) } : response
   },

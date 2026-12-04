@@ -76,3 +76,44 @@ export function publicAchievement<T extends Record<string, any>>(achievement: T)
   const { creator } = achievement
   return { ...achievement, creator: creator && typeof creator === 'object' ? publicProfileRef(creator) : creator }
 }
+
+const VC_PROFILE_FIELDS = ['id', 'type', 'name', 'url', 'description', 'did']
+
+/**
+ * A profile inside a credential document, for display only. The signed
+ * document stays intact in storage; the public response never carries more
+ * than the whitelist (an imported document may embed any profile fields).
+ */
+export function publicDocumentProfile(profile: any) {
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) return profile
+  const image = profile.image
+  return {
+    ...pick(profile, VC_PROFILE_FIELDS),
+    ...(typeof image === 'string' ? { image }
+      : image && typeof image === 'object' ? { image: pick(image, ['id', 'type', 'url']) } : {}),
+  }
+}
+
+const CREATOR_FILTERS = ['id', 'documentId', 'name', 'did', 'didSlug']
+
+/**
+ * Public achievement queries may filter on the creator, but only by its public
+ * fields: a filter on a private one (the email) would answer yes/no about it.
+ */
+export function creatorQueryIsPublic(query: any): boolean {
+  const walkFilters = (node: any): boolean => {
+    if (!node || typeof node !== 'object') return true
+    return Object.entries(node).every(([key, value]) => {
+      if (key === 'creator' && value && typeof value === 'object') {
+        return Object.entries(value as object).every(([field, inner]) =>
+          field.startsWith('$') ? walkFilters({ creator: inner }) : CREATOR_FILTERS.includes(field))
+      }
+      return walkFilters(value)
+    })
+  }
+  // populate[creator][filters] filters the relation the same way.
+  const populatedCreator = query?.populate?.creator
+  const populateFiltersCreator = populatedCreator && typeof populatedCreator === 'object'
+    && JSON.stringify(populatedCreator).includes('"filters"')
+  return walkFilters(query?.filters) && !populateFiltersCreator
+}

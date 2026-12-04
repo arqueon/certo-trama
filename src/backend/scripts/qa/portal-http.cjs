@@ -97,6 +97,7 @@ async function main() {
   ok(publicReads.achievementCredentials.body.data.creator.name === issuer.name, 'achievement credentials keep the creator name')
   ok(publicReads.byCreator.body.data[0].creator.name === issuer.name, 'creator catalog keeps the creator name')
   ok(publicReads.list.body.data[0].creator === undefined || publicReads.list.body.data[0].creator.name === issuer.name, 'achievement reads never show more than the public creator')
+  ok((await request(`/achievements?filters[creator][email][$eq]=${encodeURIComponent(manager.email)}`)).status === 400, 'public achievement filter on the creator email is refused (Strapi itself, and the controller guard when the role may populate profiles)')
   const svg = await request(`/credentials/${id}/certificate`)
   ok(svg.status === 200 && !svg.text.includes(holder.name), 'certificate image respects name hiding')
   const nested = await request(`/achievements/${achievement.body.data.documentId}?populate[credentials][populate]=recipient`)

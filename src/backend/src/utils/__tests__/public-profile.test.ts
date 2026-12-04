@@ -1,4 +1,4 @@
-import { publicAchievement } from '../public-profile'
+import { creatorQueryIsPublic, publicAchievement } from '../public-profile'
 import { publicVerification } from '../../api/credential/services/holder-access'
 
 const issuer = {
@@ -40,5 +40,28 @@ describe('public projections of the issuer', () => {
     expect(out.rawCredential.issuer.name).toBe('Emisor de ejemplo')
     expect(out.rawCredential.issuer.publicKey[0].publicKeyJwk).toEqual({ kty: 'OKP', crv: 'Ed25519', x: 'pub' })
     expect(out.rawCredential.achievement.creator.name).toBe('Emisor de ejemplo')
+  })
+})
+
+describe('documents and queries', () => {
+  it('shows a document issuer and creator with display fields only', () => {
+    const embedded = { id: 'https://e.example.test/i', type: ['Profile'], name: 'Emisor', email: 'importado@example.test', telephone: '1', image: { id: 'https://e.example.test/l.png', type: 'Image', caption: 'x' } }
+    const out: any = publicVerification({
+      verified: true,
+      credential: { issuer: embedded, credentialSubject: { achievement: { name: 'Logro', creator: embedded } } },
+      rawCredential: { publicLinkActive: true },
+    })
+    expect(JSON.stringify(out)).not.toContain('importado@example.test')
+    expect(out.credential.issuer).toEqual({ id: embedded.id, type: ['Profile'], name: 'Emisor', image: { id: embedded.image.id, type: 'Image' } })
+    expect(out.credential.credentialSubject.achievement.creator.name).toBe('Emisor')
+    expect(publicVerification({ credential: { issuer: 'did:web:x' }, rawCredential: { publicLinkActive: true } })!.credential.issuer).toBe('did:web:x')
+  })
+
+  it('accepts creator filters on public fields only', () => {
+    expect(creatorQueryIsPublic({ filters: { creator: { id: 3 } } })).toBe(true)
+    expect(creatorQueryIsPublic({ filters: { name: 'x' }, populate: { creator: { populate: 'image' } } })).toBe(true)
+    expect(creatorQueryIsPublic({ filters: { creator: { email: { $startsWith: 'a' } } } })).toBe(false)
+    expect(creatorQueryIsPublic({ filters: { $or: [{ creator: { owner: { email: 'a' } } }] } })).toBe(false)
+    expect(creatorQueryIsPublic({ populate: { creator: { filters: { email: 'a' } } } })).toBe(false)
   })
 })
