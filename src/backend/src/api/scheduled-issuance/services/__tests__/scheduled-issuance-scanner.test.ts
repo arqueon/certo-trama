@@ -55,6 +55,19 @@ describe('ScheduledIssuanceScanner', () => {
       );
     });
 
+    it('does not sign when the scheduling user may no longer use the creator profile', async () => {
+      (global.strapi.entityService.findOne as jest.Mock).mockResolvedValue({ id: 1, creator: { id: 4 } });
+      const issue = jest.fn();
+      (global.strapi.service as jest.Mock).mockImplementation((name: string) =>
+        name === 'api::credential.credential' ? { issue, findOrCreateRecipientProfile: jest.fn() }
+          : { userOwnsProfile: jest.fn().mockResolvedValue(false), record: jest.fn() });
+      const result = await scanner.processOne({ id: 1, achievementId: 1, recipientEmail: 'a@b.com', scheduledById: 7 });
+      expect(result).toBe(false);
+      expect(issue).not.toHaveBeenCalled();
+      expect(global.strapi.entityService.update).toHaveBeenCalledWith(expect.anything(), 1,
+        { data: expect.objectContaining({ status: 'failed' }) });
+    });
+
     it('should issue credential and mark as issued when achievement exists', async () => {
       const mockAchievement = { id: 1, achievementType: 'Test Badge', creator: { id: 2 } };
       const mockIssued = { id: 10, credentialId: 'urn:uuid:issued-1' };
@@ -67,7 +80,7 @@ describe('ScheduledIssuanceScanner', () => {
       };
       (global.strapi.service as jest.Mock).mockImplementation((name: string) => {
         if (name === 'api::credential.credential') return mockCredService;
-        return { record: jest.fn() };
+        return { record: jest.fn(), userOwnsProfile: jest.fn().mockResolvedValue(true) };
       });
 
       const item = { id: 1, achievementId: 1, recipientEmail: 'a@b.com', scheduledById: 7 };

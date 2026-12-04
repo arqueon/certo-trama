@@ -35,6 +35,15 @@ export default () => ({
         return false;
       }
 
+      const creatorId = (achievement as any).creator?.id;
+      if (item.scheduledById && creatorId
+        && !(await strapi.service('api::profile.multi-tenancy').userOwnsProfile(item.scheduledById, creatorId))) {
+        await strapi.entityService.update('api::scheduled-issuance.scheduled-issuance' as any, item.id, {
+          data: { status: 'failed', failureReason: 'The scheduling user may no longer use the issuer profile' } as any,
+        });
+        return false;
+      }
+
       const credentialService = strapi.service('api::credential.credential');
       const recipient = await (credentialService as any).findOrCreateRecipientProfile({
         email: item.recipientEmail,

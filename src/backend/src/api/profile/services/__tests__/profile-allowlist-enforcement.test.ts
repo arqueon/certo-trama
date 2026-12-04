@@ -64,4 +64,12 @@ describe('userOwnsProfile with PROFILE_ALLOWLIST', () => {
     record.mockRejectedValue(new Error('db down'))
     expect(await service.userOwnsProfile(2, 4)).toBe(false)
   })
+
+  it('refuses when the user cannot be found (name cannot be matched)', async () => {
+    process.env.PROFILE_ALLOWLIST = '{"servicio":[3]}'
+    ;(global as any).strapi.entityService.findOne.mockImplementation(async (uid: string, id: number) =>
+      uid === 'plugin::users-permissions.user' ? null : profiles[id] ?? null)
+    expect(await service.userOwnsProfile(2, 3)).toBe(false)
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({ metadata: { reason: 'user-not-found' } }))
+  })
 })

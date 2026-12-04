@@ -76,19 +76,25 @@ export default () => ({
     if (!allowlist.invalid && allowlist.byUser.size === 0) return true;
 
     const user = allowlist.invalid ? null : ((await strapi.entityService.findOne('plugin::users-permissions.user', userId)) as any);
+    // A user that cannot be found cannot be matched by name: refuse (fail closed).
+    if (!allowlist.invalid && !user) return this.denyProfile(userId, profileId, 'user-not-found');
     const allowed = allowedProfilesFor(user ?? { id: userId }, allowlist);
     if (allowed === undefined || allowed.has(Number(profileId))) return true;
 
+    return this.denyProfile(userId, profileId, allowlist.invalid ? 'invalid-allowlist' : 'not-in-allowlist');
+  },
+
+  async denyProfile(userId: number, profileId: number, reason: string): Promise<boolean> {
     try {
       await strapi.service('api::audit-log-entry.audit-log').record({
         action: 'profile.use_denied',
         entityType: 'profile',
         entityId: profileId,
         actorId: userId,
-        metadata: { reason: allowlist.invalid ? 'invalid-allowlist' : 'not-in-allowlist' },
+        metadata: { reason },
       });
     } catch (error) {
-      strapi.log?.error?.('[multi-tenancy] could not audit a refused profile', { error: (error as Error).message });
+      strapi.log?.error?.(`[multi-tenancy] could not audit a refused profile (user ${userId}, profile ${profileId}, ${reason}): ${(error as Error).message}`);
     }
     return false;
   },

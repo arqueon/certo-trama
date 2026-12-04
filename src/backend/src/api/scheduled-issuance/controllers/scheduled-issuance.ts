@@ -21,8 +21,13 @@ export default factories.createCoreController('api::scheduled-issuance.scheduled
     if (isNaN(parsed.getTime())) return ctx.badRequest('scheduledDate must be a valid date');
     if (parsed <= new Date()) return ctx.badRequest('scheduledDate must be in the future');
 
-    const achievement = await strapi.entityService.findOne('api::achievement.achievement', achievementId);
+    const achievement: any = await strapi.entityService.findOne('api::achievement.achievement', achievementId, { populate: ['creator'] });
     if (!achievement) return ctx.notFound('Achievement not found');
+    // The scan signs with the achievement's creator: the caller must be able to use it.
+    if (achievement.creator?.id
+      && !(await strapi.service('api::profile.multi-tenancy').userOwnsProfile(ctx.state.user.id, achievement.creator.id))) {
+      return ctx.forbidden('Only the owner of the issuer profile can schedule this achievement');
+    }
 
     const item = await strapi.entityService.create('api::scheduled-issuance.scheduled-issuance' as any, {
       data: {
