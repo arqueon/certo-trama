@@ -29,9 +29,10 @@ export function publicVerification(result: any) {
   if (copy.credential) delete copy.credential.proof
   if (copy.credential) {
     if (copy.credential.issuer) copy.credential.issuer = publicDocumentProfile(copy.credential.issuer)
-    const documented = copy.credential.credentialSubject?.achievement
-    if (documented && typeof documented === 'object' && !Array.isArray(documented) && documented.creator) {
-      documented.creator = publicDocumentProfile(documented.creator)
+    for (const documented of ([] as any[]).concat(copy.credential.credentialSubject?.achievement ?? [])) {
+      if (documented && typeof documented === 'object' && documented.creator) {
+        documented.creator = publicDocumentProfile(documented.creator)
+      }
     }
   }
   if (copy.rawCredential.recipient) {

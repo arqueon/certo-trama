@@ -85,7 +85,8 @@ const VC_PROFILE_FIELDS = ['id', 'type', 'name', 'url', 'description', 'did']
  * than the whitelist (an imported document may embed any profile fields).
  */
 export function publicDocumentProfile(profile: any) {
-  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) return profile
+  if (Array.isArray(profile)) return profile.map(publicDocumentProfile)
+  if (!profile || typeof profile !== 'object') return profile
   const image = profile.image
   return {
     ...pick(profile, VC_PROFILE_FIELDS),
@@ -115,5 +116,10 @@ export function creatorQueryIsPublic(query: any): boolean {
   const populatedCreator = query?.populate?.creator
   const populateFiltersCreator = populatedCreator && typeof populatedCreator === 'object'
     && JSON.stringify(populatedCreator).includes('"filters"')
-  return walkFilters(query?.filters) && !populateFiltersCreator
+  const sorts = ([] as any[]).concat(query?.sort ?? []).flatMap(entry => typeof entry === 'string' ? entry.split(',') : [])
+  const sortsOnPublicFields = sorts.every(entry => {
+    const path = entry.trim().split(':')[0].split('.')
+    return path[0] !== 'creator' || path.length === 1 || CREATOR_FILTERS.includes(path[1])
+  })
+  return walkFilters(query?.filters) && !populateFiltersCreator && sortsOnPublicFields
 }

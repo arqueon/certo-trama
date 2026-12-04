@@ -54,6 +54,9 @@ describe('documents and queries', () => {
     expect(JSON.stringify(out)).not.toContain('importado@example.test')
     expect(out.credential.issuer).toEqual({ id: embedded.id, type: ['Profile'], name: 'Emisor', image: { id: embedded.image.id, type: 'Image' } })
     expect(out.credential.credentialSubject.achievement.creator.name).toBe('Emisor')
+    const listed: any = publicVerification({ credential: { credentialSubject: { achievement: [{ name: 'A', creator: [embedded] }] } }, rawCredential: { publicLinkActive: true } })
+    expect(JSON.stringify(listed)).not.toContain('importado@example.test')
+    expect(listed.credential.credentialSubject.achievement[0].creator[0].name).toBe('Emisor')
     expect(publicVerification({ credential: { issuer: 'did:web:x' }, rawCredential: { publicLinkActive: true } })!.credential.issuer).toBe('did:web:x')
   })
 
@@ -62,6 +65,8 @@ describe('documents and queries', () => {
     expect(creatorQueryIsPublic({ filters: { name: 'x' }, populate: { creator: { populate: 'image' } } })).toBe(true)
     expect(creatorQueryIsPublic({ filters: { creator: { email: { $startsWith: 'a' } } } })).toBe(false)
     expect(creatorQueryIsPublic({ filters: { $or: [{ creator: { owner: { email: 'a' } } }] } })).toBe(false)
+    expect(creatorQueryIsPublic({ sort: 'creator.email:asc' })).toBe(false)
+    expect(creatorQueryIsPublic({ sort: ['name:asc', 'creator.name:desc'] })).toBe(true)
     expect(creatorQueryIsPublic({ populate: { creator: { filters: { email: 'a' } } } })).toBe(false)
   })
 })
