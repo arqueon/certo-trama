@@ -26,11 +26,11 @@ const row = {
   publicKey: [{ id: 11, identifier: 'k1', type: 'Ed25519VerificationKey2020', controller: 'c', publicKeyJwk: jwk, privateKey: 'PRIVATE' }],
 }
 
-function setup(profile: any) {
+function setup(profile: any, signingKeys = 0, publicKeyJwk: any = jwk) {
   const strapi: any = {
     entityService: { findOne: jest.fn(async () => profile) },
     config: { get: (_key: string, fallback: string) => fallback },
-    db: { query: () => ({ findOne: async () => ({ id: 11, publicKeyJwk: jwk, status: 'active', privateKeyEncrypted: 'SECRET' }) }) },
+    db: { query: () => ({ count: async () => signingKeys, findOne: async () => ({ id: 11, publicKeyJwk, status: 'active', privateKeyEncrypted: 'SECRET' }) }) },
   }
   const ctx: any = { params: { id: '7', keyId: '11' }, request: { header: { host: 'h' } }, notFound: jest.fn(() => 'not-found') }
   return { controller: (controllerFactory as any)({ strapi }), ctx }
@@ -70,9 +70,23 @@ describe('public profile routes', () => {
     expect(await controller.getIssuer(ctx)).toBe('not-found')
   })
 
-  it('keeps a profile that holds signing keys resolvable', async () => {
-    const { controller, ctx } = setup({ ...row, profileType: 'Recipient' })
+  it.each([
+    ['a mirrored key', row.publicKey, 0],
+    ['only an issuer-key row', [], 1],
+  ])('keeps a profile with %s resolvable', async (_label, publicKey, signingKeys) => {
+    const { controller, ctx } = setup({ ...row, profileType: 'Recipient', publicKey }, signingKeys)
     expect(await controller.getIssuer(ctx)).toHaveProperty('id', 7)
+  })
+
+  it('drops values nested under an allowed key member', async () => {
+    const { controller, ctx } = setup(row, 0, { kty: 'OKP', x: { d: 'PRIVATE' }, key_ops: [{ d: 'PRIVATE' }] })
+    expect((await controller.getPublicKeyById(ctx)).publicKeyJwk).toEqual({ kty: 'OKP' })
+  })
+
+  it('keeps the wrapped shape of migrated keys, without private members', async () => {
+    const { controller, ctx } = setup(row, 0, { jwk: [jwk], internal: 'SECRET' })
+    expect((await controller.getPublicKeyById(ctx)).publicKeyJwk)
+      .toEqual({ jwk: [{ kty: 'OKP', crv: 'Ed25519', x: 'public-x' }] })
   })
 
   it.each(['getPublicKeyById', 'getJWKS'])('%s never returns private key members', async handler => {

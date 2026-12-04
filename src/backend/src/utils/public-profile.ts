@@ -11,20 +11,24 @@ const KEY_FIELDS = ['identifier', 'type', 'controller', 'publicKeyMultibase', 'e
 // didSlug only exists on instances that give each issuer its own did:web.
 const PROFILE_FIELDS = ['id', 'name', 'url', 'description', 'did', 'didSlug']
 
+/** A named member is not enough: a malformed row could nest anything under it. */
+function isPlain(value: any): boolean {
+  if (Array.isArray(value)) return value.every(item => typeof item === 'string')
+  return value === null || value instanceof Date || ['string', 'number', 'boolean'].includes(typeof value)
+}
+
 function pick(source: Record<string, any>, names: string[]) {
-  return Object.fromEntries(names.filter(name => source[name] !== undefined).map(name => [name, source[name]]))
+  return Object.fromEntries(names.filter(name => source[name] !== undefined && isPlain(source[name]))
+    .map(name => [name, source[name]]))
 }
 
 export function publicJwk(jwk: any): Record<string, any> | undefined {
-  return jwk && typeof jwk === 'object' ? pick(jwk, JWK_MEMBERS) : undefined
-}
-
-/**
- * Holder profiles are created with a person's name and email. Only a profile
- * that issues is public: a holder that never held a signing key is not.
- */
-export function isPublicIssuer(profile: any): boolean {
-  return !!profile && (profile.profileType !== 'Recipient' || !!profile.publicKey?.length)
+  if (!jwk || typeof jwk !== 'object') return undefined
+  // Migrated rows wrap their keys as { jwk: [...] }; verification.ts still reads that shape.
+  return {
+    ...pick(jwk, JWK_MEMBERS),
+    ...(Array.isArray(jwk.jwk) ? { jwk: jwk.jwk.map((entry: any) => publicJwk(entry)).filter(Boolean) } : {}),
+  }
 }
 
 export function publicIssuerProfile(profile: Record<string, any>) {

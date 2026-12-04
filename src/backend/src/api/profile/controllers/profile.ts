@@ -4,7 +4,7 @@
 
 import { factories } from '@strapi/strapi'
 import { errors } from '@strapi/utils'
-import { isPublicIssuer, publicIssuerProfile, publicJwk } from '../../../utils/public-profile'
+import { publicIssuerProfile, publicJwk } from '../../../utils/public-profile'
 const { ApplicationError } = errors
 
 // Define interface for profile
@@ -508,7 +508,14 @@ export default factories.createCoreController('api::profile.profile', ({ strapi 
       populate: ['publicKey', 'image']
     })
 
-    if (!isPublicIssuer(profile)) {
+    // Holder profiles carry a person's name: they are public only if they
+    // have ever signed, so that historical issuer URLs keep resolving. The
+    // key table is the record; profile.publicKey is a copy that can lag.
+    const isIssuer = profile && ((profile as any).profileType !== 'Recipient'
+      || !!(profile as any).publicKey?.length
+      || await strapi.db.query('api::issuer-key.issuer-key').count({ where: { profile: id } }) > 0)
+
+    if (!isIssuer) {
       return ctx.notFound('Issuer not found')
     }
 

@@ -140,7 +140,10 @@ async function main() {
   ok((await request('/credentials/validate', null, { credential: legacy })).body.verified, 'historical upload still verifies after rotation')
   const legacyExport = await request(`/credentials/${legacyId}/export`, 'owner')
   assert.deepEqual(legacyExport.body.data, legacy); count++
-  ok((await request(legacy.proof.verificationMethod.replace('http://127.0.0.1:19337/api', ''))).status === 200, 'historical key URL stays available')
+  const historicalKey = await request(legacy.proof.verificationMethod.replace('http://127.0.0.1:19337/api', ''))
+  ok(historicalKey.status === 200, 'historical key URL stays available')
+  const { importJWK, jwtVerify } = await import('jose')
+  ok(await jwtVerify(legacy.proof.jws, await importJWK(historicalKey.body.publicKeyJwk, 'EdDSA')), 'historical JWS verifies with the published key alone')
   const publicIssuer = await request(`/profiles/${issuer.id}/issuer`)
   ok(publicIssuer.status === 200, 'historical issuer URL stays available')
   assert.deepEqual(Object.keys(publicIssuer.body).sort(), ['description', 'did', 'id', 'image', 'name', 'publicKey', 'url']); count++
