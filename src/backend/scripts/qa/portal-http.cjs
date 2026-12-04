@@ -92,7 +92,7 @@ async function main() {
   }
   ok(publicReads.verify.body.verified === true && publicReads.verify.body.checks.every(c => c.result !== 'error'), 'public verification result is unchanged')
   ok(publicReads.verify.body.rawCredential.issuer.name === issuer.name && publicReads.verify.body.credential.issuer.name === issuer.name, 'verification still names the issuer')
-  assert.deepEqual(Object.keys(publicReads.verify.body.rawCredential.issuer).sort(), ['description', 'did', 'id', 'image', 'name', 'publicKey', 'url']); count++
+  assert.deepEqual(Object.keys(publicReads.verify.body.rawCredential.issuer).sort(), ['description', 'did', 'didSlug', 'id', 'image', 'name', 'publicKey', 'url']); count++
   ok(publicReads.detail.body.data.issuer.name === issuer.name, 'credential detail still names the issuer')
   ok(publicReads.achievementCredentials.body.data.creator.name === issuer.name, 'achievement credentials keep the creator name')
   ok(publicReads.byCreator.body.data[0].creator.name === issuer.name, 'creator catalog keeps the creator name')
