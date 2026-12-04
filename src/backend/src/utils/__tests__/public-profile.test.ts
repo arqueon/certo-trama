@@ -59,6 +59,8 @@ describe('documents and queries', () => {
     expect(listed.credential.credentialSubject.achievement[0].creator[0].name).toBe('Emisor')
     const subjects: any = publicVerification({ credential: { credentialSubject: [{ achievement: [{ creator: [embedded] }] }] }, rawCredential: { publicLinkActive: true } })
     expect(JSON.stringify(subjects)).not.toContain('importado@example.test')
+    const expanded: any = publicVerification({ credential: { credentialSubject: [{ id: 'mailto:sujeto@example.test', achievement: { 'https://purl.imsglobal.org/spec/vc/ob/vocab.html#creator': embedded } }] }, rawCredential: { publicLinkActive: true } })
+    expect(JSON.stringify(expanded)).not.toMatch(/importado@|sujeto@/)
     expect(publicVerification({ credential: { issuer: 'did:web:x' }, rawCredential: { publicLinkActive: true } })!.credential.issuer).toBe('did:web:x')
   })
 

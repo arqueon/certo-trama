@@ -104,7 +104,7 @@ export function publicDocument<T>(node: T): T {
   if (Array.isArray(node)) return node.map(publicDocument) as any
   if (!node || typeof node !== 'object') return node
   return Object.fromEntries(Object.entries(node).map(([key, value]) =>
-    [key, key === 'issuer' || key === 'creator' ? publicDocumentProfile(value) : publicDocument(value)])) as T
+    [key, /(^|[/#:])(issuer|creator)$/.test(key) ? publicDocumentProfile(value) : publicDocument(value)])) as T
 }
 
 const CREATOR_FILTERS = ['id', 'documentId', 'name', 'did', 'didSlug']

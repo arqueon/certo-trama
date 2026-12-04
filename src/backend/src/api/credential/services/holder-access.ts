@@ -33,9 +33,8 @@ export function publicVerification(result: any) {
   }
   // El identificador del sujeto puede ser un correo (mailto:). La firma ya se
   // verificó en el servidor; la proyección pública nunca lo muestra.
-  if (copy.credential?.credentialSubject) {
-    delete copy.credential.credentialSubject.id
-    delete copy.credential.credentialSubject.identifier
+  for (const subject of ([] as any[]).concat(copy.credential?.credentialSubject ?? [])) {
+    if (subject && typeof subject === 'object') { delete subject.id; delete subject.identifier }
   }
   if (raw.publicRecipientName === false) {
     copy.recipientNameHidden = true
