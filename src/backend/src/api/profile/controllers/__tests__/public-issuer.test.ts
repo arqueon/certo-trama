@@ -1,0 +1,84 @@
+jest.mock('@strapi/strapi', () => ({
+  factories: { createCoreController: (_uid: string, build: any) => build },
+}))
+
+import controllerFactory from '../profile'
+
+const jwk = { kty: 'OKP', crv: 'Ed25519', x: 'public-x', d: 'PRIVATE-d' }
+
+const row = {
+  id: 7,
+  documentId: 'doc-7',
+  name: 'Emisor de ejemplo',
+  email: 'correo@example.test',
+  telephone: '+00 000',
+  url: 'https://emisor.example.test',
+  description: 'Emisor ficticio',
+  did: 'did:web:emisor.example.test',
+  didSlug: 'emisor-ejemplo',
+  profileType: 'Issuer',
+  createdAt: '2026-01-01T00:00:00Z',
+  internalNote: 'campo futuro',
+  owner: { id: 3, email: 'duenio@example.test', password: 'hash' },
+  issuedCredentials: [{ id: 1 }],
+  revocationLists: [{ id: 1 }],
+  image: { id: 9, url: '/uploads/logo.png', provider_metadata: { secret: 'x' }, createdBy: { email: 'admin@example.test' } },
+  publicKey: [{ id: 11, identifier: 'k1', type: 'Ed25519VerificationKey2020', controller: 'c', publicKeyJwk: jwk, privateKey: 'PRIVATE' }],
+}
+
+function setup(profile: any) {
+  const strapi: any = {
+    entityService: { findOne: jest.fn(async () => profile) },
+    config: { get: (_key: string, fallback: string) => fallback },
+    db: { query: () => ({ findOne: async () => ({ id: 11, publicKeyJwk: jwk, status: 'active', privateKeyEncrypted: 'SECRET' }) }) },
+  }
+  const ctx: any = { params: { id: '7', keyId: '11' }, request: { header: { host: 'h' } }, notFound: jest.fn(() => 'not-found') }
+  return { controller: (controllerFactory as any)({ strapi }), ctx }
+}
+
+describe('public profile routes', () => {
+  it('returns only the allowlisted issuer fields', async () => {
+    const { controller, ctx } = setup(row)
+    expect(await controller.getIssuer(ctx)).toEqual({
+      id: 7,
+      name: 'Emisor de ejemplo',
+      url: 'https://emisor.example.test',
+      description: 'Emisor ficticio',
+      did: 'did:web:emisor.example.test',
+      didSlug: 'emisor-ejemplo',
+      image: { url: '/uploads/logo.png' },
+      publicKey: [{
+        identifier: 'k1',
+        type: 'Ed25519VerificationKey2020',
+        controller: 'c',
+        publicKeyJwk: { kty: 'OKP', crv: 'Ed25519', x: 'public-x' },
+      }],
+    })
+  })
+
+  it('omits didSlug where the instance has no such field', async () => {
+    const { didSlug, ...plain } = row
+    const { controller, ctx } = setup(plain)
+    expect(await controller.getIssuer(ctx)).not.toHaveProperty('didSlug')
+  })
+
+  it.each([
+    ['a missing profile', null],
+    ['a holder profile', { ...row, profileType: 'Recipient', publicKey: [] }],
+  ])('answers not found for %s', async (_label, profile) => {
+    const { controller, ctx } = setup(profile)
+    expect(await controller.getIssuer(ctx)).toBe('not-found')
+  })
+
+  it('keeps a profile that holds signing keys resolvable', async () => {
+    const { controller, ctx } = setup({ ...row, profileType: 'Recipient' })
+    expect(await controller.getIssuer(ctx)).toHaveProperty('id', 7)
+  })
+
+  it.each(['getPublicKeyById', 'getJWKS'])('%s never returns private key members', async handler => {
+    const { controller, ctx } = setup(row)
+    const body = JSON.stringify(await controller[handler](ctx))
+    expect(body).toContain('public-x')
+    expect(body).not.toMatch(/PRIVATE|SECRET|correo@/)
+  })
+})
