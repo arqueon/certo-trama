@@ -403,6 +403,22 @@
       "verifyFailed": "Impossibile verificare la credenziale. Controlla l'identificativo e riprova.",
       "invalidJsonFormat": "Formato JSON non valido. Controlla il contenuto.",
       "validateFailed": "Impossibile convalidare la credenziale."
+    },
+    "checksTitle": "Cosa è stato verificato",
+    "checks": {
+      "format": "Formato della credenziale",
+      "proof": "Firma",
+      "issuer": "Emittente",
+      "valid_from": "Valida da",
+      "expiration": "Non scaduta",
+      "not_expired": "Non scaduta",
+      "not_revoked": "Non revocata"
+    },
+    "checkResult": {
+      "success": "superato",
+      "error": "non superato",
+      "warning": "avviso",
+      "skipped": "non applicabile"
     }
   },
   "certificateCard": {

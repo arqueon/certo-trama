@@ -412,6 +412,22 @@
       "verifyFailed": "No se pudo verificar la credencial. Revisa el identificador e inténtalo de nuevo.",
       "invalidJsonFormat": "El formato JSON no es válido. Revisa el contenido.",
       "validateFailed": "No se pudo validar la credencial."
+    },
+    "checksTitle": "Qué se comprobó",
+    "checks": {
+      "format": "Formato de la credencial",
+      "proof": "Firma",
+      "issuer": "Emisor",
+      "valid_from": "Vigente desde",
+      "expiration": "Vigencia (no ha caducado)",
+      "not_expired": "Vigencia (no ha caducado)",
+      "not_revoked": "No revocada"
+    },
+    "checkResult": {
+      "success": "correcto",
+      "error": "falló",
+      "warning": "con advertencia",
+      "skipped": "no aplica"
     }
   },
   "certificateCard": {

@@ -46,11 +46,15 @@ function day(value?: string) {
   return value ? new Date(value).toLocaleDateString(locale.value, { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 }
 type Estado = 'vigente' | 'vencida' | 'revocada' | 'invalida'
+// Solo una revocación confirmada se muestra como tal; una lista inaccesible o
+// una suspensión (reason del verificador externo) deja la credencial «inválida».
+const revocada = computed(() => checks.value.some(c => c.check === 'not_revoked' && c.result === 'error'
+  && (!c.reason || c.reason === 'revoked')))
 const estado = computed<Estado>(() => {
-  if (raw.value?.revoked || failed('not_revoked')) {
+  if (raw.value?.revoked || revocada.value) {
     return 'revocada'
   }
-  if (failed('not_expired') || (expiry.value && Date.parse(expiry.value) < Date.now())) {
+  if (failed('not_expired') || failed('expiration') || (expiry.value && Date.parse(expiry.value) < Date.now())) {
     return 'vencida'
   }
   return props.result?.verified ? 'vigente' : 'invalida'

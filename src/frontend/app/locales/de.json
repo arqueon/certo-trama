@@ -403,6 +403,22 @@
       "verifyFailed": "Der Nachweis konnte nicht geprüft werden. Bitte ID prüfen und erneut versuchen.",
       "invalidJsonFormat": "Ungültiges JSON-Format. Bitte Eingabe prüfen.",
       "validateFailed": "Der Nachweis konnte nicht validiert werden."
+    },
+    "checksTitle": "Was geprüft wurde",
+    "checks": {
+      "format": "Format des Nachweises",
+      "proof": "Signatur",
+      "issuer": "Aussteller",
+      "valid_from": "Gültig ab",
+      "expiration": "Nicht abgelaufen",
+      "not_expired": "Nicht abgelaufen",
+      "not_revoked": "Nicht widerrufen"
+    },
+    "checkResult": {
+      "success": "bestanden",
+      "error": "fehlgeschlagen",
+      "warning": "Warnung",
+      "skipped": "nicht zutreffend"
     }
   },
   "certificateCard": {

@@ -1,4 +1,5 @@
 export default ({ env }) => ({
+  autoOpen: false,
   auth: {
     secret: env('ADMIN_JWT_SECRET', 'e4350524b0633dbc71742b53209d43f0'),
   },

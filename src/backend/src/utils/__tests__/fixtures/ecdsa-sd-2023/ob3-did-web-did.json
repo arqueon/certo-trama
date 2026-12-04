@@ -1,0 +1,18 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/did/v1",
+    "https://w3id.org/security/multikey/v1"
+  ],
+  "id": "did:web:badges.other-issuer.example",
+  "verificationMethod": [
+    {
+      "id": "did:web:badges.other-issuer.example#key-p256",
+      "type": "Multikey",
+      "controller": "did:web:badges.other-issuer.example",
+      "publicKeyMultibase": "zDnaepBuvsQ8cpsWrVKw8fbpGpvPeNSjVPTWoq6cRqaYzBKVP"
+    }
+  ],
+  "assertionMethod": [
+    "did:web:badges.other-issuer.example#key-p256"
+  ]
+}

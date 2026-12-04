@@ -403,6 +403,22 @@
       "verifyFailed": "Impossible de vérifier le certificat. Vérifiez l'identifiant et réessayez.",
       "invalidJsonFormat": "Format JSON invalide. Vérifiez le contenu.",
       "validateFailed": "Impossible de valider le certificat."
+    },
+    "checksTitle": "Ce qui a été vérifié",
+    "checks": {
+      "format": "Format de la certification",
+      "proof": "Signature",
+      "issuer": "Émetteur",
+      "valid_from": "Valide à partir de",
+      "expiration": "Non expirée",
+      "not_expired": "Non expirée",
+      "not_revoked": "Non révoquée"
+    },
+    "checkResult": {
+      "success": "réussi",
+      "error": "échec",
+      "warning": "avertissement",
+      "skipped": "sans objet"
     }
   },
   "certificateCard": {

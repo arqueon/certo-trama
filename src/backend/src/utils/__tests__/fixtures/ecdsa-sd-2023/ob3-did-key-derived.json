@@ -1,0 +1,45 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json"
+  ],
+  "id": "urn:uuid:3f7b1a52-6a0e-4f0e-9a2b-5c1d6e7f8a90",
+  "type": [
+    "VerifiableCredential",
+    "OpenBadgeCredential"
+  ],
+  "issuer": {
+    "id": "did:key:zDnaepBuvsQ8cpsWrVKw8fbpGpvPeNSjVPTWoq6cRqaYzBKVP",
+    "type": [
+      "Profile"
+    ],
+    "name": "Example issuer"
+  },
+  "validFrom": "2026-01-15T00:00:00Z",
+  "validUntil": "2036-01-15T00:00:00Z",
+  "name": "Selective disclosure example badge",
+  "credentialSubject": {
+    "type": [
+      "AchievementSubject"
+    ],
+    "achievement": {
+      "id": "urn:uuid:7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
+      "type": [
+        "Achievement"
+      ],
+      "name": "Example achievement",
+      "description": "An achievement used only by automated tests.",
+      "criteria": {
+        "narrative": "Complete the example task."
+      }
+    }
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "created": "2026-12-04T04:58:09Z",
+    "verificationMethod": "did:key:zDnaepBuvsQ8cpsWrVKw8fbpGpvPeNSjVPTWoq6cRqaYzBKVP#zDnaepBuvsQ8cpsWrVKw8fbpGpvPeNSjVPTWoq6cRqaYzBKVP",
+    "cryptosuite": "ecdsa-sd-2023",
+    "proofPurpose": "assertionMethod",
+    "proofValue": "u2V0BhVhA6bIYcCF4z__8XBkFvqQRIon1eBjeyIa6Y_elE3bWBK7uXRU-qykFWUgEOmaPI4hbmq-5Vjtg-5bN4HMuWwbJG1gjgCQCLTY87DLpE1oMmEM-mXkSFEEBVRXO5nZ-DCAY56gje3SAogBYIGgFjtPUY_cXXL7ebHX2h5BlNMGXm5ig0bssIAxiesaeAVgglct114U0wuEqijA4LRUvezR4jKrOQfbv2piXHbG6kFeQAAECAwQFBgcICQoLDA0ODw"
+  }
+}

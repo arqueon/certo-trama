@@ -11,7 +11,7 @@ const cases = [
 ]
 try {
   for (const fixture of cases) {
-    const server = spawn(process.execPath, ['.output/server/index.mjs'], { stdio: 'ignore', env: { ...process.env, HOST: '127.0.0.1', PORT: '19302', NUXT_PUBLIC_BRAND_NAME: '', NUXT_PUBLIC_BRAND_LOGO_URL: '', NUXT_PUBLIC_BRAND_PRIMARY_COLOR: '', NUXT_PUBLIC_CATALOG_URL: '', NUXT_PUBLIC_DEFAULT_LOCALE: '', NUXT_PUBLIC_DETECT_BROWSER_LOCALE: '', NUXT_PUBLIC_API_URL: 'http://127.0.0.1:19337', ...fixture.env } })
+    const server = spawn(process.execPath, ['.output/server/index.mjs'], { stdio: 'ignore', env: { ...process.env, HOST: '127.0.0.1', PORT: '19302', NUXT_PUBLIC_BRAND_NAME: '', NUXT_PUBLIC_BRAND_LOGO_URL: '', NUXT_PUBLIC_BRAND_PRIMARY_COLOR: '', NUXT_PUBLIC_CATALOG_URL: '', NUXT_PUBLIC_DEFAULT_LOCALE: '', NUXT_PUBLIC_DETECT_BROWSER_LOCALE: '', BROWSER: 'none', NUXT_PUBLIC_API_URL: 'http://127.0.0.1:19337', ...fixture.env } })
     const context = await browser.newContext({ locale: 'en-US' })
     try {
       await expect.poll(async () => { try { return (await fetch('http://127.0.0.1:19302')).status } catch { return 0 } }).toBe(200)

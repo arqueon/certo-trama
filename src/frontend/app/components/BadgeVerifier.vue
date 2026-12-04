@@ -23,6 +23,23 @@ const loading = ref(false)
 const error = ref(null)
 const isVerified = ref(null)
 const verificationChecks = ref(null)
+// The reason shown under the result: the first failed check, else a warning.
+const resultReason = computed(() => {
+  const checks = verificationChecks.value || []
+  const failed = checks.find(check => check.result === 'error' && check.message)
+    || checks.find(check => check.result === 'warning' && check.message)
+  return failed?.message || error.value
+})
+function checkLabel(check) {
+  const label = t(`verifier.checks.${check}`)
+  return label === `verifier.checks.${check}` ? check : label
+}
+const checkIcon = {
+  success: 'i-heroicons-check-circle text-green-600',
+  error: 'i-heroicons-x-circle text-red-600',
+  warning: 'i-heroicons-exclamation-triangle text-amber-600',
+  skipped: 'i-heroicons-minus-circle text-text-secondary',
+}
 const jsonInput = ref('')
 const verifyMode = ref('id') // 'id' or 'json'
 const fileError = ref(null)
@@ -105,7 +122,8 @@ async function verifyById() {
     rawCredential.value = result.rawCredential || null
     verificationChecks.value = result.checks || null
 
-    if (!result.verified && result.error) {
+    // With checks, the result panel explains the failure; without, an alert.
+    if (!result.verified && result.error && !result.checks?.length) {
       error.value = result.error
     }
   }
@@ -149,7 +167,8 @@ async function verifyByJson() {
     rawCredential.value = result.rawCredential || null
     verificationChecks.value = result.checks || null
 
-    if (!result.verified && result.error) {
+    // With checks, the result panel explains the failure; without, an alert.
+    if (!result.verified && result.error && !result.checks?.length) {
       error.value = result.error
     }
   }
@@ -347,9 +366,26 @@ function handleShare() {
                   'text-red-600': !isVerified,
                 }"
               >
-                {{ verificationChecks && verificationChecks.length > 0 ? verificationChecks[0].message : error }}
+                {{ resultReason }}
               </p>
             </div>
+          </div>
+
+          <!-- What was checked, and why a check failed -->
+          <div v-if="verificationChecks?.length" class="mt-4">
+            <h4 class="text-sm font-medium text-text-primary">
+              {{ t('verifier.checksTitle') }}
+            </h4>
+            <ul class="mt-2 space-y-1 text-sm" data-testid="verification-checks">
+              <li v-for="item in verificationChecks" :key="item.check" class="flex items-start gap-2">
+                <span class="w-4 h-4 mt-0.5 shrink-0" :class="checkIcon[item.result] || checkIcon.skipped" aria-hidden="true" />
+                <span>
+                  <span class="text-text-primary">{{ checkLabel(item.check) }}</span>
+                  <span class="sr-only">: {{ t(`verifier.checkResult.${item.result}`) }}</span>
+                  <span v-if="item.message && item.result !== 'success'" class="block text-text-secondary">{{ item.message }}</span>
+                </span>
+              </li>
+            </ul>
           </div>
 
           <!-- Certificate Details -->
