@@ -81,6 +81,17 @@ describe('public profile routes', () => {
     expect(await controller.getIssuer(ctx)).toHaveProperty('id', 7)
   })
 
+  it('does not give an ownerless holder a signing key', async () => {
+    const rotateKeyPair = jest.fn()
+    const strapi: any = {
+      entityService: { findOne: async () => ({ id: 7, profileType: 'Recipient', owner: null }) },
+      service: (uid: string) => uid.endsWith('multi-tenancy') ? { userOwnsProfile: async () => true } : { rotateKeyPair },
+    }
+    const ctx: any = { state: { user: { id: 3 } }, params: { id: '7' }, request: {}, forbidden: () => 'forbidden' }
+    expect(await (controllerFactory as any)({ strapi }).rotateSigningKey(ctx)).toBe('forbidden')
+    expect(rotateKeyPair).not.toHaveBeenCalled()
+  })
+
   it('drops values nested under an allowed key member', async () => {
     const { controller, ctx } = setup(row, 0, { kty: 'OKP', x: { d: 'PRIVATE' }, key_ops: [{ d: 'PRIVATE' }] })
     expect((await controller.getPublicKeyById(ctx)).publicKeyJwk).toEqual({ kty: 'OKP' })

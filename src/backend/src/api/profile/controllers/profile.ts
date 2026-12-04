@@ -392,6 +392,13 @@ export default factories.createCoreController('api::profile.profile', ({ strapi 
       return ctx.forbidden('You do not own this issuer profile')
     }
 
+    // Ownerless profiles are open to any session (legacy rule). Giving an
+    // ownerless holder a key would publish their name at /profiles/:id/issuer.
+    const target: any = await strapi.entityService.findOne('api::profile.profile', id, { populate: ['owner'] })
+    if (target?.profileType === 'Recipient' && !target.owner) {
+      return ctx.forbidden('A holder profile has no signing key')
+    }
+
     try {
       const reason = typeof ctx.request.body?.reason === 'string' ? ctx.request.body.reason : undefined
       const issuerKeys = strapi.service('api::profile.issuer-keys')
