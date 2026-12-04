@@ -92,7 +92,8 @@ lists are not positive integers, refuses every profile for everyone until it
 is fixed (fail closed). The variable is read when the process starts, so
 restart the backend after changing it. A single-profile instance needs no
 configuration; a multi-organization instance should list, for the service
-user, the profiles of its organizations.
+user, the profiles of its organizations (those with a `didSlug`, decision 0005)
+and not the platform profile unless that user must sign with the platform DID.
 
 ## Credential signing & verification
 
