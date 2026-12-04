@@ -7,7 +7,10 @@
 
 /** Public JWK members. Private ones (d, p, q, dp, dq, qi, k) are never copied. */
 const JWK_MEMBERS = ['kty', 'crv', 'x', 'y', 'n', 'e', 'kid', 'alg', 'use', 'key_ops', 'ext']
-const KEY_FIELDS = ['identifier', 'type', 'controller', 'publicKeyMultibase', 'expirationDate', 'revoked']
+const KEY_FIELDS = ['identifier', 'type', 'controller', 'expirationDate', 'revoked']
+// Public multikey prefixes (Ed25519, X25519, P-256, secp256k1), plus the base64
+// SPKI that migrated rows hold in this field. A secret key matches none.
+const PUBLIC_MULTIBASE = /^(z6Mk|z6LS|zDn|zQ3s|MCowBQYDK2Vw)/
 // didSlug only exists on instances that give each issuer its own did:web.
 const PROFILE_FIELDS = ['id', 'name', 'url', 'description', 'did', 'didSlug']
 
@@ -31,13 +34,27 @@ export function publicJwk(jwk: any): Record<string, any> | undefined {
   }
 }
 
+function publicKeyMaterial(key: any) {
+  const jwk = publicJwk(key.publicKeyJwk)
+  return {
+    ...(jwk && Object.keys(jwk).length ? { publicKeyJwk: jwk } : {}),
+    ...(typeof key.publicKeyMultibase === 'string' && PUBLIC_MULTIBASE.test(key.publicKeyMultibase)
+      ? { publicKeyMultibase: key.publicKeyMultibase } : {}),
+  }
+}
+
+/** A component with only metadata is not evidence that a profile ever signed. */
+export function hasPublicKey(profile: any): boolean {
+  return !!profile.publicKey?.some((key: any) => Object.keys(publicKeyMaterial(key)).length)
+}
+
 export function publicIssuerProfile(profile: Record<string, any>) {
   return {
     ...pick(profile, PROFILE_FIELDS),
     image: profile.image?.url ? { url: profile.image.url } : null,
     publicKey: (profile.publicKey || []).map((key: any) => ({
       ...pick(key, KEY_FIELDS),
-      publicKeyJwk: publicJwk(key.publicKeyJwk),
+      ...publicKeyMaterial(key),
     })),
   }
 }

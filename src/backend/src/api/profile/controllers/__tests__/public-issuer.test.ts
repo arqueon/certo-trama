@@ -65,6 +65,7 @@ describe('public profile routes', () => {
   it.each([
     ['a missing profile', null],
     ['a holder profile', { ...row, profileType: 'Recipient', publicKey: [] }],
+    ['a holder profile with a key component without material', { ...row, profileType: 'Recipient', publicKey: [{ identifier: 'k', type: 't', controller: 'c' }] }],
   ])('answers not found for %s', async (_label, profile) => {
     const { controller, ctx } = setup(profile)
     expect(await controller.getIssuer(ctx)).toBe('not-found')
@@ -87,6 +88,13 @@ describe('public profile routes', () => {
     const { controller, ctx } = setup(row, 0, { jwk: [jwk], internal: 'SECRET' })
     expect((await controller.getPublicKeyById(ctx)).publicKeyJwk)
       .toEqual({ jwk: [{ kty: 'OKP', crv: 'Ed25519', x: 'public-x' }] })
+  })
+
+  it.each([
+    ['z6MkPublic', true], ['MCowBQYDK2VwAyEApublic', true], ['zrv2Secret', false], ['MC4CAQAwBQYDSecret', false],
+  ])('publishes publicKeyMultibase %s only if it is public', async (publicKeyMultibase, published) => {
+    const { controller, ctx } = setup({ ...row, publicKey: [{ identifier: 'k', publicKeyMultibase }] })
+    expect((await controller.getIssuer(ctx)).publicKey[0].publicKeyMultibase).toBe(published ? publicKeyMultibase : undefined)
   })
 
   it.each(['getPublicKeyById', 'getJWKS'])('%s never returns private key members', async handler => {
