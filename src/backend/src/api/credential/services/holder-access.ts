@@ -1,5 +1,5 @@
 import { hiddenRecipientName } from '../../../utils/hidden-recipient'
-import { publicAchievement, publicDocumentProfile, publicIssuerProfile } from '../../../utils/public-profile'
+import { publicAchievement, publicDocument, publicIssuerProfile } from '../../../utils/public-profile'
 
 /** Holder access never inherits the legacy null-owner exception for issuers. */
 export const isCredentialOwner = (credential: any, userId: unknown): boolean =>
@@ -27,14 +27,7 @@ export function publicVerification(result: any) {
   // A compact JWS exposes its payload even without a verification key.
   delete copy.rawCredential.proof
   if (copy.credential) delete copy.credential.proof
-  if (copy.credential) {
-    if (copy.credential.issuer) copy.credential.issuer = publicDocumentProfile(copy.credential.issuer)
-    for (const documented of ([] as any[]).concat(copy.credential.credentialSubject?.achievement ?? [])) {
-      if (documented && typeof documented === 'object' && documented.creator) {
-        documented.creator = publicDocumentProfile(documented.creator)
-      }
-    }
-  }
+  if (copy.credential) copy.credential = publicDocument(copy.credential)
   if (copy.rawCredential.recipient) {
     copy.rawCredential.recipient = { name: copy.rawCredential.recipient.name }
   }

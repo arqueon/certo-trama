@@ -95,6 +95,18 @@ export function publicDocumentProfile(profile: any) {
   }
 }
 
+/**
+ * Applies publicDocumentProfile to every `issuer` and `creator` anywhere in a
+ * credential document, whatever shape (lists of subjects, achievements or
+ * profiles) an imported document gives it.
+ */
+export function publicDocument<T>(node: T): T {
+  if (Array.isArray(node)) return node.map(publicDocument) as any
+  if (!node || typeof node !== 'object') return node
+  return Object.fromEntries(Object.entries(node).map(([key, value]) =>
+    [key, key === 'issuer' || key === 'creator' ? publicDocumentProfile(value) : publicDocument(value)])) as T
+}
+
 const CREATOR_FILTERS = ['id', 'documentId', 'name', 'did', 'didSlug']
 
 /**

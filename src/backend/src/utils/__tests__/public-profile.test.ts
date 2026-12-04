@@ -57,6 +57,8 @@ describe('documents and queries', () => {
     const listed: any = publicVerification({ credential: { credentialSubject: { achievement: [{ name: 'A', creator: [embedded] }] } }, rawCredential: { publicLinkActive: true } })
     expect(JSON.stringify(listed)).not.toContain('importado@example.test')
     expect(listed.credential.credentialSubject.achievement[0].creator[0].name).toBe('Emisor')
+    const subjects: any = publicVerification({ credential: { credentialSubject: [{ achievement: [{ creator: [embedded] }] }] }, rawCredential: { publicLinkActive: true } })
+    expect(JSON.stringify(subjects)).not.toContain('importado@example.test')
     expect(publicVerification({ credential: { issuer: 'did:web:x' }, rawCredential: { publicLinkActive: true } })!.credential.issuer).toBe('did:web:x')
   })
 
