@@ -74,6 +74,29 @@ async function main() {
   ok((await request(`/evidences/${evidence.documentId}`, 'owner')).status === 200, 'owner may read own evidence')
   const creatorCatalog = await request(`/achievements/creator/${issuer.id}`)
   ok(creatorCatalog.status === 200 && !creatorCatalog.text.includes(holder.name) && !creatorCatalog.text.includes(holder.email), 'creator catalog cannot populate private credentials')
+  // The issuer is public by design, its email is not: every public read shows the whitelist only.
+  const achievementId = achievement.body.data.documentId
+  const publicReads = {
+    verify: await request(`/credentials/${id}/verify`),
+    detail: await request(`/credentials/${id}`),
+    achievementCredentials: await request(`/achievements/${achievement.body.data.id}/credentials`),
+    byCreator: await request(`/achievements/creator/${issuer.id}`),
+    list: await request('/achievements?populate=creator'),
+    one: await request(`/achievements/${achievementId}?populate[creator][populate]=image`),
+    star: await request(`/achievements/${achievementId}?populate=*`),
+  }
+  for (const [name, response] of Object.entries(publicReads)) {
+    ok(response.status === 200, `public ${name} responds: ${response.status}`)
+    ok(!response.text.toLowerCase().includes(manager.email.toLowerCase()), `public ${name} hides the issuer email`)
+    ok(!/"owner"|"telephone"|"createdBy"/.test(response.text), `public ${name} carries no internal profile fields`)
+  }
+  ok(publicReads.verify.body.verified === true && publicReads.verify.body.checks.every(c => c.result !== 'error'), 'public verification result is unchanged')
+  ok(publicReads.verify.body.rawCredential.issuer.name === issuer.name && publicReads.verify.body.credential.issuer.name === issuer.name, 'verification still names the issuer')
+  assert.deepEqual(Object.keys(publicReads.verify.body.rawCredential.issuer).sort(), ['description', 'did', 'id', 'image', 'name', 'publicKey', 'url']); count++
+  ok(publicReads.detail.body.data.issuer.name === issuer.name, 'credential detail still names the issuer')
+  ok(publicReads.achievementCredentials.body.data.creator.name === issuer.name, 'achievement credentials keep the creator name')
+  ok(publicReads.byCreator.body.data[0].creator.name === issuer.name, 'creator catalog keeps the creator name')
+  ok(publicReads.list.body.data[0].creator === undefined || publicReads.list.body.data[0].creator.name === issuer.name, 'achievement reads never show more than the public creator')
   const svg = await request(`/credentials/${id}/certificate`)
   ok(svg.status === 200 && !svg.text.includes(holder.name), 'certificate image respects name hiding')
   const nested = await request(`/achievements/${achievement.body.data.documentId}?populate[credentials][populate]=recipient`)
