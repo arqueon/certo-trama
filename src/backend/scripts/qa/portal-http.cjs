@@ -140,8 +140,15 @@ async function main() {
   ok((await request('/credentials/validate', null, { credential: legacy })).body.verified, 'historical upload still verifies after rotation')
   const legacyExport = await request(`/credentials/${legacyId}/export`, 'owner')
   assert.deepEqual(legacyExport.body.data, legacy); count++
-  ok((await request(legacy.proof.verificationMethod.replace('http://127.0.0.1:19337/api', ''))).status === 200, 'historical key URL stays available')
-  ok((await request(`/profiles/${issuer.id}/issuer`)).status === 200, 'historical issuer URL stays available')
+  const historicalKey = await request(legacy.proof.verificationMethod.replace('http://127.0.0.1:19337/api', ''))
+  ok(historicalKey.status === 200, 'historical key URL stays available')
+  const { importJWK, jwtVerify } = await import('jose')
+  ok(await jwtVerify(legacy.proof.jws, await importJWK(historicalKey.body.publicKeyJwk, 'EdDSA')), 'historical JWS verifies with the published key alone')
+  const publicIssuer = await request(`/profiles/${issuer.id}/issuer`)
+  ok(publicIssuer.status === 200, 'historical issuer URL stays available')
+  assert.deepEqual(Object.keys(publicIssuer.body).sort(), ['description', 'did', 'didSlug', 'id', 'image', 'name', 'publicKey', 'url']); count++
+  ok(!publicIssuer.text.includes(manager.email), 'public issuer hides the email')
+  ok((await request(`/profiles/${holder.id}/issuer`)).status === 404, 'holder profiles are not public issuers')
   const mixed = await app.service('api::clr.clr').emitir({ subjectId: holder.id, issuerId: issuer.id, credentialIds: [credential.id, legacyRow.id] })
   ok(mixed.credentialSubject.achievement.some(vc => vc.proof.type === 'DataIntegrityProof')
     && mixed.credentialSubject.achievement.some(vc => vc.proof.jws), 'CLR groups both immutable formats')

@@ -26,6 +26,8 @@ El DID raíz identifica a esta instalación institucional. Sin `ISSUER_DID_WEB_P
 | `GET /api/revocation-lists/:id` | Strapi, existente | `BitstringStatusListCredential` VC 2.0, firmada con Data Integrity y el mismo issuer DID; `application/vc+ld+json`, `Cache-Control: no-store`. |
 | `GET /api/profiles/:id/issuer` y `/api/profiles/:id/keys/:keyId` | Strapi, existentes | Se mantienen para las credenciales históricas. Las nuevas no usan estas URLs como issuer ni verificationMethod. |
 
+`GET /api/profiles/:id/issuer` es pública y devuelve solo `id`, `name`, `url`, `description`, `did`, `didSlug` (donde exista), `image.url` y `publicKey` (parte pública). Nunca el correo ni el teléfono. Un perfil de titular (`Recipient`) sin llaves de firma responde 404. La lista está en `src/backend/src/utils/public-profile.ts`.
+
 **El túnel del laboratorio no necesita cambios:** `/api` y `/uploads` siguen llegando a Strapi; la ruta `/.well-known/did.json` llega a Nuxt. Es necesario desplegar el servidor Nuxt/Nitro, no una exportación estática. La consulta de Nuxt usa configuración de confianza; no construye el destino a partir de cabeceras del visitante. Las rutas DID y de estado deben ser públicas, sin redirección a login ni páginas HTML de Access, y respetar `no-store`.
 
 ## Firma, contextos y rotación
