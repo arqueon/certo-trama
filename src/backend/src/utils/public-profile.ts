@@ -52,13 +52,27 @@ export function hasPublicKey(profile: any): boolean {
   })
 }
 
-export function publicIssuerProfile(profile: Record<string, any>) {
+/** The profile as another object's issuer or creator: public identity, no keys. */
+export function publicProfileRef(profile: Record<string, any>) {
   return {
     ...pick(profile, PROFILE_FIELDS),
     image: profile.image?.url ? { url: profile.image.url } : null,
+  }
+}
+
+export function publicIssuerProfile(profile: Record<string, any>) {
+  return {
+    ...publicProfileRef(profile),
     publicKey: (profile.publicKey || []).map((key: any) => ({
       ...pick(key, KEY_FIELDS),
       ...publicKeyMaterial(key),
     })),
   }
+}
+
+/** Public view of an achievement: its creator is shown as a public profile. */
+export function publicAchievement<T extends Record<string, any>>(achievement: T): T {
+  if (!achievement || typeof achievement !== 'object' || !('creator' in achievement)) return achievement
+  const { creator } = achievement
+  return { ...achievement, creator: creator && typeof creator === 'object' ? publicProfileRef(creator) : creator }
 }
