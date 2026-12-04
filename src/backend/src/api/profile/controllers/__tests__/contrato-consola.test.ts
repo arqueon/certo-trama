@@ -51,3 +51,22 @@ describe('contrato con la consola: populate[creator] en los logros', () => {
     expect((publicAchievement({ id: 5, creator: perfil }) as any).creator.didSlug).toBe('org-a')
   })
 })
+
+describe('contrato con la consola: DID por organización (decisión 0005)', () => {
+  // La consola espera did:web:<host>:org:<didSlug> en el issuer firmado.
+  const { profileDid, isLocalDid } = jest.requireActual('../../../../utils/issuer-did')
+  const strapi: any = { config: { get: () => 'https://host.example.test' } }
+
+  it('el didSlug del perfil determina la DID del issuer y es una DID local', () => {
+    const previous = process.env.ISSUER_DID_WEB_HOST
+    process.env.ISSUER_DID_WEB_HOST = 'host.example.test'
+    try {
+      expect(profileDid(strapi, { didSlug: perfil.didSlug })).toBe('did:web:host.example.test:org:org-a')
+      expect(isLocalDid(strapi, 'did:web:host.example.test:org:org-a#key-1')).toBe(true)
+      expect(profileDid(strapi, { didSlug: null })).toBe('did:web:host.example.test')
+    } finally {
+      if (previous === undefined) delete process.env.ISSUER_DID_WEB_HOST
+      else process.env.ISSUER_DID_WEB_HOST = previous
+    }
+  })
+})
