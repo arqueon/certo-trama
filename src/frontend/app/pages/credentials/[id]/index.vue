@@ -5,7 +5,7 @@ import type {
 } from '~/types/openbadges'
 import { useMounted } from '@vueuse/core'
 import QRCode from 'qrcode'
-import { credentialMetadata, resolvedResults } from '~/utils/credential-metadata'
+import { credentialMetadata, resolvedResults, skillFrameworks } from '~/utils/credential-metadata'
 import { safeHttpUrl } from '~/utils/portal'
 import { linkedinAddUrl } from '~/utils/linkedin'
 import { apiClient } from '~/api/api-client'
@@ -107,7 +107,8 @@ const credential = computed<AchievementCredential | null>(() => {
 })
 
 const verificationResult = computed(() => holderData.value || verificationData.value)
-const info = computed(() => credentialMetadata(credential.value, verificationResult.value?.rawCredential))
+const marcos = skillFrameworks(useRuntimeConfig().public)
+const info = computed(() => credentialMetadata(credential.value, verificationResult.value?.rawCredential, marcos))
 const evaluated = computed(() => resolvedResults(credential.value))
 const loading = computed(() => status.value === 'pending' && !credential.value)
 const error = computed(() => {

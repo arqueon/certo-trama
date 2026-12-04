@@ -15,10 +15,10 @@ const DAY = 86_400_000
 const iso = d => new Date(Date.now() + d * DAY).toISOString()
 const fecha = d => iso(d).slice(0, 10)
 
-const user = { id: 8, username: 'ana.lopez', email: 'ana.lopez@microcredenciales.invalid', provider: 'keycloak', confirmed: true, createdAt: iso(-40) }
+const user = { id: 8, username: 'ana.lopez', email: 'ana.lopez@credenciales.invalid', provider: 'keycloak', confirmed: true, createdAt: iso(-40) }
 const profile = { id: 7, name: 'Ana López Ruiz', email: user.email, profileType: 'Recipient' }
 const wallets = [
-  { id: 1, kind: 'account', client: 'web', name: 'Cartera UdeG', addedAt: iso(-20), credentials: 3, lastSavedAt: iso(-2) },
+  { id: 1, kind: 'account', client: 'web', name: 'Cartera de ejemplo', addedAt: iso(-20), credentials: 3, lastSavedAt: iso(-2) },
   { id: 2, kind: 'device', client: 'app', name: null, addedAt: iso(-6), credentials: 1, lastSavedAt: null },
 ]
 const ficha = {

@@ -1,5 +1,5 @@
 /*
- * Piezas comunes de la dirección B sobre los tokens de udg-tokens.css.
+ * Piezas comunes de la dirección B sobre los tokens de mc-tokens.css.
  * Prefijo mc- para no chocar con UnoCSS ni con el diseño original de Certo.
  */
 html[data-branded] body {
@@ -30,8 +30,8 @@ html[data-branded] :focus-visible { outline: 3px solid var(--mc-foco); outline-o
 .mc-boton--secundario:hover:not(:disabled) { background: var(--mc-hielo); }
 .mc-boton--texto { background: transparent; color: var(--mc-enlace); padding-inline: .25rem; min-height: 0; text-decoration: underline; text-underline-offset: 3px; }
 .mc-boton--texto:hover:not(:disabled) { background: transparent; color: var(--mc-texto); }
-.mc-boton--claro { background: #fff; color: var(--mc-navy, #202945); }
-.mc-boton--claro:hover:not(:disabled) { background: #e9ebf3; }
+.mc-boton--claro { background: #fff; color: var(--mc-navy, #252b36); }
+.mc-boton--claro:hover:not(:disabled) { background: var(--mc-boton-claro-hover, #ebecef); }
 .mc-boton--vidrio { background: rgba(255, 255, 255, .14); color: #fff; border-color: rgba(255, 255, 255, .4); }
 .mc-boton--vidrio:hover:not(:disabled) { background: rgba(255, 255, 255, .24); }
 .mc-boton--peligro { background: var(--mc-no); color: #fff; }

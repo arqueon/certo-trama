@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMounted } from '@vueuse/core'
 import { apiClient } from '~/api/api-client'
-import { skillsOf } from '~/utils/credential-metadata'
+import { skillFrameworks, skillsOf } from '~/utils/credential-metadata'
 import { downloadJson } from '~/utils/download'
 
 // Portada del titular en la dirección B «Insignia viva»: saludo, la credencial
@@ -54,7 +54,8 @@ const rest = computed(() => ordered.value.filter(c => c !== featured.value))
 const websiteUrl = useRuntimeConfig().public.websiteUrl || WEBSITE_URL
 const metadata = (c: any) => c?.achievementMetadata0023 || c?.achievement?.metadata0023 || {}
 const fichaClave = (c: any) => metadata(c).humanCode || ''
-const skillNames = (c: any) => skillsOf(metadata(c).alignment || []).map(s => s.name)
+const marcos = skillFrameworks(useRuntimeConfig().public)
+const skillNames = (c: any) => skillsOf(metadata(c).alignment || [], marcos).map(s => s.name)
 const linkedinOf = (c: any) => ({
   name: c.name || c.achievement?.name || '',
   organization: c.issuer?.name || branding.name,

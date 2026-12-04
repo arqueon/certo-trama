@@ -156,6 +156,10 @@ export default defineNuxtConfig({
     // desde el servidor (NUXT_CATALOG_API_URL; en la VM, la red interna). Sin
     // ella se usa el origen de NUXT_PUBLIC_CATALOG_URL.
     catalogApiUrl: '',
+    // Carpeta de marca de la instancia (NUXT_BRAND_DIR, ruta absoluta en el
+    // servidor): sus archivos se sirven en /marca/* y sustituyen a los iconos,
+    // site.webmanifest y og-default.png neutros. Ver docs/marca-de-instancia.md.
+    brandDir: process.env.NUXT_BRAND_DIR || '',
     public: {
       apiUrl: process.env.NUXT_PUBLIC_API_URL,
       walletAppUrl: process.env.NUXT_PUBLIC_WALLET_APP_URL || '',
@@ -183,6 +187,10 @@ export default defineNuxtConfig({
       // las variables --mc-* (colores, fuentes, radios) sin recompilar.
       // Solo rutas del mismo origen («/marca/…») o https.
       brandStylesheetUrl: process.env.NUXT_PUBLIC_BRAND_STYLESHEET_URL || '',
+      // Nombre con el que esta instancia emite su marco de habilidades, y
+      // nombres anteriores (separados por comas) que se siguen leyendo como tal.
+      skillsFramework: process.env.NUXT_PUBLIC_SKILLS_FRAMEWORK || 'Habilidades',
+      skillsFrameworksLegacy: process.env.NUXT_PUBLIC_SKILLS_FRAMEWORKS_LEGACY || '',
       // 'false' quita la carga de Space Grotesk desde Google Fonts.
       externalFonts: process.env.NUXT_PUBLIC_EXTERNAL_FONTS || 'true',
       // Comma-separated users-permissions provider names to offer on the
@@ -205,8 +213,8 @@ export default defineNuxtConfig({
   },
   css: [
     '~/assets/css/main.css',
-    '~/assets/css/udg-tokens.css',
-    '~/assets/css/udg-componentes.css',
+    '~/assets/css/mc-tokens.css',
+    '~/assets/css/mc-componentes.css',
   ],
   plugins: [
     '~/plugins/api.ts',

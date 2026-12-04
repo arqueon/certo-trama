@@ -16,21 +16,30 @@ export function criteriaText(value: unknown) {
   if (typeof value !== 'string' || value === 'Criteria not specified') return ''
   return value.replace(/([^.!?…\s])\s+(Ficha activada por )/, '$1. $2').replace(/; instancia que decide: /, '. Instancia que decide: ')
 }
-// Habilidades (consola desde 14-oct-2026): alignment ceasn:Competency en este marco.
+// Habilidades: alignment ceasn:Competency con el marco que nombra cada instancia.
 // targetDescription «Respaldada por RA1: …» dice qué resultado las respalda.
-export const SKILLS_FRAMEWORK = 'Habilidades UdeG'
-// Nombre del marco en las credenciales emitidas antes del cambio de identidad
-// (oct-2026): se siguen leyendo como habilidades; no se emite más con él.
-export const LEGACY_SKILLS_FRAMEWORKS = ['Habilidades UDGPlus']
-// Cada instancia nombra su marco de habilidades; se reconocen por su tipo
-// (ceasn:Competency) y, para lo emitido antes, por los nombres conocidos.
-// Los resultados de aprendizaje también pueden venir como ceasn:Competency: se excluyen por su marco.
-function isSkill(a: any) {
-  return (a?.targetType === 'ceasn:Competency' && a?.targetFramework !== 'Resultados de aprendizaje')
-    || a?.targetFramework === SKILLS_FRAMEWORK || LEGACY_SKILLS_FRAMEWORKS.includes(a?.targetFramework)
+/** Nombre del marco cuando la instancia no configura el suyo. */
+export const DEFAULT_SKILLS_FRAMEWORK = 'Habilidades'
+/**
+ * Marcos que esta instancia lee como habilidades: el actual
+ * (NUXT_PUBLIC_SKILLS_FRAMEWORK) y los anteriores, separados por comas
+ * (NUXT_PUBLIC_SKILLS_FRAMEWORKS_LEGACY), para lo ya emitido.
+ */
+export function skillFrameworks(config: { skillsFramework?: unknown, skillsFrameworksLegacy?: unknown }): string[] {
+  const text = (value: unknown) => typeof value === 'string' ? value.trim() : ''
+  return [
+    text(config.skillsFramework) || DEFAULT_SKILLS_FRAMEWORK,
+    ...text(config.skillsFrameworksLegacy).split(',').map(name => name.trim()).filter(Boolean),
+  ]
 }
-export function skillsOf(alignments: any[]) {
-  return alignments.filter(isSkill).map((a: any) => ({
+// Se reconocen por su tipo (ceasn:Competency) y, si falta, por el nombre del marco.
+// Los resultados de aprendizaje también pueden venir como ceasn:Competency: se excluyen por su marco.
+function isSkill(a: any, frameworks: string[]) {
+  return (a?.targetType === 'ceasn:Competency' && a?.targetFramework !== 'Resultados de aprendizaje')
+    || frameworks.includes(a?.targetFramework)
+}
+export function skillsOf(alignments: any[], frameworks: string[] = [DEFAULT_SKILLS_FRAMEWORK]) {
+  return alignments.filter(a => isSkill(a, frameworks)).map((a: any) => ({
     name: String(a.targetName || ''),
     result: /^Respaldada por ([^:\s]+):/.exec(a.targetDescription || '')?.[1] || '',
     support: typeof a.targetDescription === 'string' ? a.targetDescription : '',
@@ -55,7 +64,7 @@ export function didWebDomain(issuer: any) {
   }
 }
 
-export function credentialMetadata(credential: any, raw?: any) {
+export function credentialMetadata(credential: any, raw?: any, frameworks: string[] = [DEFAULT_SKILLS_FRAMEWORK]) {
   const subject = credential?.credentialSubject || {}
   const achievement = subject.achievement || raw?.achievement || {}
   const alignments = achievement.alignment || achievement.alignments || []
@@ -65,10 +74,10 @@ export function credentialMetadata(credential: any, raw?: any) {
     kind: types[achievement.achievementType] || 'Credencial',
     creator: achievement.creator?.name,
     event: subject.description || subject.narrative,
-    outcomes: alignments.filter((a: any) => !isSkill(a) && (a.targetFramework === 'Resultados de aprendizaje' || a.targetType === 'ceasn:Competency')),
-    skills: skillsOf(alignments),
+    outcomes: alignments.filter((a: any) => !isSkill(a, frameworks) && (a.targetFramework === 'Resultados de aprendizaje' || a.targetType === 'ceasn:Competency')),
+    skills: skillsOf(alignments, frameworks),
     levels: alignments.filter((a: any) => /Marco Nacional de Cualificaciones|Marco institucional/i.test(a.targetFramework || '')),
-    otherAlignments: alignments.filter((a: any) => !isSkill(a) && a.targetFramework !== 'Resultados de aprendizaje' && a.targetType !== 'ceasn:Competency' && !/Marco Nacional de Cualificaciones|Marco institucional/i.test(a.targetFramework || '')),
+    otherAlignments: alignments.filter((a: any) => !isSkill(a, frameworks) && a.targetFramework !== 'Resultados de aprendizaje' && a.targetType !== 'ceasn:Competency' && !/Marco Nacional de Cualificaciones|Marco institucional/i.test(a.targetFramework || '')),
     credits: subject.creditsEarned ?? achievement.creditsAvailable,
     language: ({ es: 'Español', en: 'Inglés', fr: 'Francés', pt: 'Portugués' } as Record<string, string>)[achievement.inLanguage] || achievement.inLanguage,
     catalog: safeHttpUrl(achievement.criteria?.id || raw?.achievement?.criteria?.url),

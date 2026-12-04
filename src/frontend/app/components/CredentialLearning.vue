@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { credentialMetadata, qualificationLabel } from '~/utils/credential-metadata'
+import { credentialMetadata, qualificationLabel, skillFrameworks } from '~/utils/credential-metadata'
 const props = defineProps<{ credential: any; raw?: any }>()
-const info = computed(() => credentialMetadata(props.credential, props.raw))
+const marcos = skillFrameworks(useRuntimeConfig().public)
+const info = computed(() => credentialMetadata(props.credential, props.raw, marcos))
 </script>
 
 <template>

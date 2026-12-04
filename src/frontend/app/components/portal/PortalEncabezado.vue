@@ -138,7 +138,7 @@ async function logout() {
 .mc-encabezado__idioma :deep(button) { color: rgba(255, 255, 255, .85); }
 .mc-encabezado__idioma :deep(button:hover) { background: rgba(255, 255, 255, .1); }
 .mc-encabezado__usuario { position: relative; }
-.mc-avatar { width: 36px; height: 36px; border-radius: 50%; background: #fff; color: var(--mc-navy, #202945); font: 800 1rem var(--mc-fuente-titulos); display: grid; place-items: center; }
+.mc-avatar { width: 36px; height: 36px; border-radius: 50%; background: #fff; color: var(--mc-navy, #252b36); font: 800 1rem var(--mc-fuente-titulos); display: grid; place-items: center; }
 .mc-menu { position: absolute; right: 0; top: calc(100% + .5rem); min-width: 13rem; padding: .4rem; display: grid; color: var(--mc-texto); }
 .mc-menu__nombre { padding: .5rem .75rem; font-weight: 700; border-bottom: 1px solid var(--mc-linea); margin-bottom: .25rem; overflow-wrap: anywhere; }
 .mc-menu a, .mc-menu button { text-align: left; padding: .6rem .75rem; border-radius: 10px; color: var(--mc-texto); text-decoration: none; }
