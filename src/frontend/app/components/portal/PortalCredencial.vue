@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organizacionDelEmisor } from '#shared/organizacion'
 import { useMounted } from '@vueuse/core'
 import { credentialMetadata, didWebDomain, qualificationLabel, resolvedResults, resultAnchor, skillFrameworks } from '~/utils/credential-metadata'
 import { safeHttpUrl } from '~/utils/portal'
@@ -315,7 +316,7 @@ async function copy() {
         </section>
 
         <PortalRutaAvance v-if="holder && info.achievement.humanCode" :foco="info.achievement.humanCode" class="mc-detalle__siguientes" />
-        <PortalSiguientes v-if="holder" :clave="info.achievement.humanCode" :nombre="credential.name" class="mc-detalle__siguientes" />
+        <PortalSiguientes v-if="holder" :clave="info.achievement.humanCode" :nombre="credential.name" :organizacion="organizacionDelEmisor(credential.issuer)" class="mc-detalle__siguientes" />
       </div>
 
       <aside class="mc-detalle__lateral" :class="{ 'mc-detalle__lateral--titular': holder }">

@@ -1040,6 +1040,8 @@
         "instancia": "Unit that will review your request",
         "instanciaChoose": "Choose a unit",
         "instanciaNone": "No units are available right now. Please try later.",
+        "instanciaFirst": "Choose the credential first: the units depend on the organization that offers it.",
+        "organizacion": "Organization",
         "fichaLoading": "Checking what is required…",
         "fichaError": "We couldn't load the credential. Choose it again before submitting.",
         "demonstrate": "What you must demonstrate",

@@ -31,7 +31,7 @@ Solo en **backend**, por el mecanismo administrado de inyección de secretos. Ni
 |---|---|
 | `PORTAL_TITULAR_ENABLED` | `true` habilita las rutas; por omisión responden 503. |
 | `PORTAL_TITULAR_CONSOLA_URL` | Origen HTTPS interno, por ejemplo `https://consola-servicios.example.org`; sin path/query/credenciales. El código añade `/api/portal-titular/...`. |
-| `PORTAL_TITULAR_HMAC_SECRET` | Clave exclusiva compartida con el adaptador de consola: exactamente 64 caracteres hex minúsculos. Se usa como texto UTF-8, **no** como bytes hex decodificados. Nunca reutilizar la clave del BFF de gestores. |
+| `PORTAL_TITULAR_HMAC_SECRET` | Clave exclusiva compartida con el adaptador de consola: 64 caracteres hex minúsculos **o** base64/base64url (un solo alfabeto, relleno correcto) de al menos 32 bytes, por ejemplo `openssl rand -base64 48`. Se usa siempre como texto UTF-8, **nunca** decodificada, así que las dos partes deben tener el mismo texto exacto. Un valor fuera de esas formas responde 503 en cada petición. Nunca reutilizar la clave del BFF de gestores. |
 | `PORTAL_TITULAR_SESSION_KEY` | Secreto aleatorio independiente de al menos 32 caracteres, distinto del HMAC. Se deriva la llave AES con SHA-256. Debe coincidir entre réplicas; rotarlo invalida las cookies. |
 | `PORTAL_TITULAR_PUBLIC_URL` | Origen HTTPS público que sirve el backend del portal y su callback; coincide con `NUXT_PUBLIC_API_URL` cuando se usa un origen de API separado. Sin subruta. |
 | `FRONTEND_URL` | Origen HTTPS del frontend, sin subruta. Único Origin admitido y destino fijo tras SSO; puede diferir del backend. |
@@ -166,3 +166,13 @@ Pasaron **ocho grupos de recorridos en Chromium**. El navegador ejecuta los comp
 - Falta el recorrido real SSO → Certo → consola → resolución → emisión → cartera. No se ejecutaron build completo Strapi/Nuxt, arranque/migración de base, concurrencia real, despliegue ni revisión de comprensión con titulares. El plazo y la única reapertura se autorizan y calculan en consola; Certo no fabrica fechas ni concede transiciones.
 - Esta sección tiene sesión propia y muestra su correo. Las páginas antiguas mantienen su autenticación anterior; no se afirma haber migrado todas las cookies/localStorage del portal. El cierre desde Header intenta cerrar ambas sesiones. La renovación recarga la sección y no conserva borradores entre recargas.
 - La carpeta externa `laboratorio/certo/parches/` está fuera de los directorios de escritura permitidos. El texto de 0015 se conserva dentro de este checkout en `docs/patches/0015-saberes-previos-portal.md`, sin escalar para escribir fuera del alcance.
+
+## Modo multi-organización (consola F1, paso 6)
+
+La consola decide el modo; Certo no necesita ninguna variable nueva. En `multi`, la consola manda `organizacion` (slug) en cada ficha, instancia y solicitud, y el portal:
+
+- elige la ficha por el **par organización y clave** y pide su detalle en `GET /api/portal-titular/catalogo-publico/<slug>/<clave>` (en `unica` sigue siendo `/catalogo-publico/<clave>`);
+- solo ofrece las instancias de la organización de esa ficha, y al presentar envía `data.organizacion`. En `unica` el campo no existe y no se envía;
+- el registro de errores solo guarda las plantillas `:organizacion/:clave`, nunca el slug ni la clave.
+
+Las rutas `/portal/oferta-relacionada` y `/portal/rutas` reciben `?organizacion=<slug>`, que es el de la DID del emisor (`did:web:<host>:org:<slug>`) o el `didSlug` del perfil. Con ese valor consultan `/api/publico/organizaciones/<slug>/catalogo/…`, y si esa ruta falla (como pasa con una consola en `unica`), vuelven a la ruta histórica. En `multi`, `/portal/rutas` acepta `?pasos=` repetido, porque una clave puede llevar comas.

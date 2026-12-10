@@ -46,3 +46,32 @@ describe('vista de avance de rutas', () => {
     expect(wrapper.find('[data-testid="ruta-avance"]').exists()).toBe(false)
   })
 })
+
+describe('vista de avance de rutas en multi-organización', () => {
+  const emisor = (slug: string) => ({ issuer: { id: `did:web:potenciacomun.org:org:${slug}`, name: slug } })
+  it('pregunta a cada organización por sus fichas y cuenta el avance por organización', async () => {
+    const pedidos: Record<string, string[]> = {}
+    registerEndpoint('/portal/rutas', (event: any) => {
+      const params = new URL(event.node.req.url, 'http://x').searchParams
+      const organizacion = params.get('organizacion') || ''
+      pedidos[organizacion] = params.getAll('pasos')
+      // Las dos organizaciones tienen una ruta con la misma clave y pasos de igual clave.
+      return { data: [{ ...ruta, organizacion, nombre: `Ruta de ${organizacion}`, avance: `https://catalogo.test/api/publico/organizaciones/${organizacion}/catalogo/rutas/RUTA-1/avance` }] }
+    })
+    const wrapper = await mountSuspended(PortalRutaAvance, { props: { credentials: [
+      cred('A', emisor('red-btb')),
+      cred('B', emisor('red-btb')),
+      cred('A', emisor('escuela-tejido-comun')),
+    ] } })
+    await flushPromises()
+    expect(pedidos['red-btb']?.sort()).toEqual(['A', 'B'])
+    expect(pedidos['escuela-tejido-comun']).toEqual(['A'])
+    const tarjetas = wrapper.findAll('[data-ruta="RUTA-1"]')
+    expect(tarjetas).toHaveLength(2)
+    const de = (org: string) => tarjetas.find(t => t.attributes('data-organizacion') === org)!
+    expect(de('red-btb').text()).toContain('2 of 3')
+    expect(de('escuela-tejido-comun').text()).toContain('1 of 3')
+    expect(de('escuela-tejido-comun').get('img').attributes('src'))
+      .toBe('https://catalogo.test/api/publico/organizaciones/escuela-tejido-comun/catalogo/rutas/RUTA-1/avance?hechos=1')
+  })
+})

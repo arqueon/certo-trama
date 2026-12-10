@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organizacionDelEmisor } from '#shared/organizacion'
 import { useMounted } from '@vueuse/core'
 import { apiClient } from '~/api/api-client'
 import { skillFrameworks, skillsOf } from '~/utils/credential-metadata'
@@ -167,7 +168,7 @@ async function exportHistory() {
               </ul>
             </section>
             <PortalRutaAvance :credentials="credentials" />
-            <PortalSiguientes v-if="featured" :clave="fichaClave(featured)" :nombre="featured.name || featured.achievement?.name" />
+            <PortalSiguientes v-if="featured" :clave="fichaClave(featured)" :nombre="featured.name || featured.achievement?.name" :organizacion="organizacionDelEmisor(featured.issuer)" />
           </div>
 
           <aside class="mc-accesos" :aria-label="t('portal.b.home.shortcuts')">

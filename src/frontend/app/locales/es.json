@@ -1040,6 +1040,8 @@
         "instancia": "Instancia que revisará tu solicitud",
         "instanciaChoose": "Elige una instancia",
         "instanciaNone": "No hay instancias disponibles por ahora. Inténtalo más adelante.",
+        "instanciaFirst": "Elige primero la credencial: las instancias dependen de la organización que la ofrece.",
+        "organizacion": "Organización",
         "fichaLoading": "Consultando qué se pide…",
         "fichaError": "No se pudo consultar la credencial. Vuelve a elegirla antes de enviar.",
         "demonstrate": "Qué debes demostrar",

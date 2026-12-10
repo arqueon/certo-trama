@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { agruparPorOrganizacion, organizacionDelEmisor } from '#shared/organizacion'
 import { apiClient } from '~/api/api-client'
 
 // Vista de avance de las rutas apilables (adenda 0026, 14-oct-2026): «Ruta X:
@@ -7,6 +8,9 @@ import { apiClient } from '~/api/api-client'
 // su oferta. El avance se calcula aquí con las credenciales vigentes de la
 // persona; a la consola solo se le preguntan las rutas públicas de esas fichas.
 // Con `foco` (la clave de la credencial abierta) se muestran solo sus rutas.
+// Multi-organización: la clave de una ficha solo es única dentro de su
+// organización (la del emisor), así que se pregunta a cada catálogo por sus
+// fichas y el avance se cuenta por el par organización y clave.
 const props = defineProps<{ credentials?: any[], foco?: string }>()
 const { t } = useI18n()
 const propias = ref<any[]>([])
@@ -15,6 +19,8 @@ const sinImagen = reactive<Record<string, boolean>>({})
 
 const metadata = (c: any) => c?.achievementMetadata0023 || c?.achievement?.metadata0023 || {}
 const claveDe = (c: any) => String(metadata(c).humanCode || '')
+const par = (organizacion: string | undefined, clave: string) => `${organizacion || ''}|${clave}`
+const parDe = (c: any) => claveDe(c) ? par(organizacionDelEmisor(c?.issuer), claveDe(c)) : ''
 function vigente(c: any) {
   if (c?.revoked) {
     return false
@@ -23,9 +29,9 @@ function vigente(c: any) {
   return !hasta || Date.parse(hasta) > Date.now()
 }
 const lista = computed(() => props.credentials ?? propias.value)
-const tengo = computed(() => new Set(lista.value.filter(vigente).map(claveDe).filter(Boolean)))
+const tengo = computed(() => new Set(lista.value.filter(vigente).map(parDe).filter(Boolean)))
 // Una ruta ya recibida (aunque luego venza) no se vuelve a ofrecer como pendiente.
-const recibidas = computed(() => new Set(lista.value.map(claveDe).filter(Boolean)))
+const recibidas = computed(() => new Set(lista.value.map(parDe).filter(Boolean)))
 
 async function cargar() {
   rutas.value = []
@@ -38,17 +44,26 @@ async function cargar() {
       propias.value = []
     }
   }
-  const pasos = [...tengo.value]
-  if (!pasos.length) {
+  const grupos = agruparPorOrganizacion(lista.value.filter(vigente).filter(claveDe)
+    .map(c => ({ clave: claveDe(c), organizacion: organizacionDelEmisor(c?.issuer) })))
+  if (!grupos.size) {
     return
   }
-  try {
-    const r = await $fetch<{ data: any[] }>('/portal/rutas', { query: { pasos: pasos.join(',') } })
-    rutas.value = Array.isArray(r?.data) ? r.data : []
-  }
-  catch {
-    rutas.value = []
-  }
+  // Una consulta por organización; sin organización, la forma histórica (?pasos=A,B).
+  const respuestas = await Promise.all([...grupos].map(async ([organizacion, pasos]) => {
+    try {
+      const r = await $fetch<{ data: any[] }>('/portal/rutas', { query: organizacion ? { organizacion, pasos } : { pasos: pasos.join(',') } })
+      return (Array.isArray(r?.data) ? r.data : []).map((ruta: any) => ({ ...ruta, organizacion: ruta.organizacion || organizacion || undefined }))
+    }
+    catch {
+      return []
+    }
+  }))
+  const vistas = new Set<string>()
+  rutas.value = respuestas.flat().filter((ruta: any) => {
+    const llave = par(ruta.organizacion, ruta.clave)
+    return !vistas.has(llave) && vistas.add(llave)
+  })
 }
 onMounted(cargar)
 watch(() => props.credentials?.length, cargar)
@@ -56,9 +71,9 @@ watch(() => props.credentials?.length, cargar)
 const visibles = computed(() => rutas.value
   .filter(r => !props.foco || r.pasos.some((p: any) => p.clave === props.foco))
   .map((r) => {
-    const pasos = r.pasos.map((p: any) => ({ ...p, hecho: tengo.value.has(p.clave) }))
+    const pasos = r.pasos.map((p: any) => ({ ...p, hecho: tengo.value.has(par(r.organizacion, p.clave)) }))
     const hechos = pasos.filter((p: any) => p.hecho).length
-    return { ...r, pasos, hechos, total: pasos.length, completa: recibidas.value.has(r.clave), lista: hechos === pasos.length }
+    return { ...r, pasos, hechos, total: pasos.length, completa: recibidas.value.has(par(r.organizacion, r.clave)), lista: hechos === pasos.length }
   })
   .filter(r => r.hechos > 0))
 </script>
@@ -68,16 +83,16 @@ const visibles = computed(() => rutas.value
     <h2 id="mc-rutas-titulo" class="mc-titulo">
       {{ foco ? t('portal.b.route.titleOne') : t('portal.b.route.title') }}
     </h2>
-    <article v-for="r in visibles" :key="r.clave" class="mc-ruta mc-tarjeta" :data-ruta="r.clave">
+    <article v-for="r in visibles" :key="par(r.organizacion, r.clave)" class="mc-ruta mc-tarjeta" :data-ruta="r.clave" :data-organizacion="r.organizacion">
       <img
-        v-if="r.avance && !sinImagen[r.clave]"
+        v-if="r.avance && !sinImagen[par(r.organizacion, r.clave)]"
         :src="`${r.avance}?hechos=${r.completa ? r.total : r.hechos}`"
         alt=""
         width="96"
         height="96"
         class="mc-ruta__insignia"
         loading="lazy"
-        @error="sinImagen[r.clave] = true"
+        @error="sinImagen[par(r.organizacion, r.clave)] = true"
       >
       <div class="mc-ruta__cuerpo">
         <p class="mc-ruta__cabeza">

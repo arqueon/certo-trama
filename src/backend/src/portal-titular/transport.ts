@@ -5,6 +5,30 @@ import { project, route } from './contract'
 import type { Actor } from './session'
 import { digest, fail, httpsUrl, random, PortalError } from './session'
 
+/**
+ * Clave compartida con la consola para firmar (HMAC-SHA256). Siempre se usa como
+ * texto UTF-8, nunca decodificada: así la firma es idéntica byte a byte en los
+ * dos extremos, sea cual sea su alfabeto. Se aceptan dos formas:
+ *  - 64 caracteres hex minúsculos (la forma histórica del contrato v1; otro
+ *    texto solo hex se rechaza);
+ *  - base64 o base64url (un solo alfabeto, relleno correcto) que represente al
+ *    menos 32 bytes aleatorios, como los que generan `openssl rand -base64 48`
+ *    o un gestor de secretos. Antes se rechazaban con 503 en cada petición.
+ * Cualquier otra cosa (corta, con espacios, alfabetos mezclados) sigue siendo 503.
+ */
+export function validHmacSecret(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  if (/^[a-f0-9]{64}$/.test(value)) return true
+  // Solo hex: su entropía es la mitad de lo que aparenta como base64.
+  if (/^[A-Fa-f0-9]*$/.test(value)) return false
+  const match = /^([A-Za-z0-9+/_-]+)(={0,2})$/.exec(value)
+  if (!match || value.length > 256) return false
+  const [, body, padding] = match
+  if (/[+/]/.test(body) && /[-_]/.test(body)) return false
+  if (padding && value.length % 4 !== 0) return false
+  if (body.length % 4 === 1) return false
+  return Math.floor(body.length * 3 / 4) >= 32
+}
 export interface PortalRequest { method: string; target: string; action: Action; body: string; actor: Actor; ip: string; idempotencyKey?: string }
 /** Byte-exact realization of the README envelope; see docs/portal-titular.md. */
 export function sign(request: PortalRequest, key: string, timestamp = String(Date.now()), nonce = random()) {
@@ -51,7 +75,7 @@ export async function proxy(request: PortalRequest, send: typeof fetch = fetch) 
     return fail(400, 'No se pudo identificar el envío. Revisa el formulario antes de continuar.')
   }
   const key = process.env.PORTAL_TITULAR_HMAC_SECRET || ''
-  if (!/^[a-f0-9]{64}$/.test(key)) return fail(503, 'Esta sección no está disponible por el momento.')
+  if (!validHmacSecret(key)) return fail(503, 'Esta sección no está disponible por el momento.')
   const headers: Record<string, string> = { Accept: 'application/json' }
   Object.assign(headers, sign(request, key))
   if (request.method === 'POST') headers['Content-Type'] = 'application/json; charset=utf-8'
