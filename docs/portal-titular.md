@@ -31,7 +31,7 @@ Solo en **backend**, por el mecanismo administrado de inyección de secretos. Ni
 |---|---|
 | `PORTAL_TITULAR_ENABLED` | `true` habilita las rutas; por omisión responden 503. |
 | `PORTAL_TITULAR_CONSOLA_URL` | Origen HTTPS interno, por ejemplo `https://consola-servicios.example.org`; sin path/query/credenciales. El código añade `/api/portal-titular/...`. |
-| `PORTAL_TITULAR_HMAC_SECRET` | Clave exclusiva compartida con el adaptador de consola: 64 caracteres hex minúsculos **o** base64/base64url (un solo alfabeto, relleno correcto) de al menos 32 bytes, por ejemplo `openssl rand -base64 48`. Se usa siempre como texto UTF-8, **nunca** decodificada, así que las dos partes deben tener el mismo texto exacto. Un valor fuera de esas formas responde 503 en cada petición. Nunca reutilizar la clave del BFF de gestores. |
+| `PORTAL_TITULAR_HMAC_SECRET` | Clave exclusiva compartida con el adaptador de consola. **Usar 64 caracteres hex minúsculos** (`openssl rand -hex 32`): es la única forma que acepta hoy la consola (ver «Secreto HMAC y la consola»). Certo acepta además base64/base64url (un solo alfabeto, relleno correcto) de al menos 32 bytes, solo para evitar el 503 local durante la transición. Se usa siempre como texto UTF-8, **nunca** decodificada, así que las dos partes deben tener el mismo texto exacto. Un valor fuera de esas formas responde 503 en cada petición. Nunca reutilizar la clave del BFF de gestores. |
 | `PORTAL_TITULAR_SESSION_KEY` | Secreto aleatorio independiente de al menos 32 caracteres, distinto del HMAC. Se deriva la llave AES con SHA-256. Debe coincidir entre réplicas; rotarlo invalida las cookies. |
 | `PORTAL_TITULAR_PUBLIC_URL` | Origen HTTPS público que sirve el backend del portal y su callback; coincide con `NUXT_PUBLIC_API_URL` cuando se usa un origen de API separado. Sin subruta. |
 | `FRONTEND_URL` | Origen HTTPS del frontend, sin subruta. Único Origin admitido y destino fijo tras SSO; puede diferir del backend. |
@@ -169,10 +169,22 @@ Pasaron **ocho grupos de recorridos en Chromium**. El navegador ejecuta los comp
 
 ## Modo multi-organización (consola F1, paso 6)
 
-La consola decide el modo; Certo no necesita ninguna variable nueva. En `multi`, la consola manda `organizacion` (slug) en cada ficha, instancia y solicitud, y el portal:
+La consola decide el modo. Certo no necesita ninguna variable nueva, salvo `NUXT_PUBLIC_ISSUER_DID_HOST` cuando el host del did:web (`ISSUER_DID_WEB_HOST` del backend) no coincide con el de `NUXT_PUBLIC_WEBSITE_URL` (ver abajo). En `multi`, la consola manda `organizacion` (slug) en cada ficha, instancia y solicitud, y el portal:
 
 - elige la ficha por el **par organización y clave** y pide su detalle en `GET /api/portal-titular/catalogo-publico/<slug>/<clave>` (en `unica` sigue siendo `/catalogo-publico/<clave>`);
 - solo ofrece las instancias de la organización de esa ficha, y al presentar envía `data.organizacion`. En `unica` el campo no existe y no se envía;
 - el registro de errores solo guarda las plantillas `:organizacion/:clave`, nunca el slug ni la clave.
 
-Las rutas `/portal/oferta-relacionada` y `/portal/rutas` reciben `?organizacion=<slug>`, que es el de la DID del emisor (`did:web:<host>:org:<slug>`) o el `didSlug` del perfil. Con ese valor consultan `/api/publico/organizaciones/<slug>/catalogo/…`, y si esa ruta falla (como pasa con una consola en `unica`), vuelven a la ruta histórica. En `multi`, `/portal/rutas` acepta `?pasos=` repetido, porque una clave puede llevar comas.
+Las rutas `/portal/oferta-relacionada` y `/portal/rutas` reciben `?organizacion=<slug>`, que es la organización **local** del emisor: el slug de `did:web:<host>:org:<slug>` solo cuando `<host>` es el de esta instalación (`NUXT_PUBLIC_ISSUER_DID_HOST` o el host de `NUXT_PUBLIC_WEBSITE_URL`, con el mismo criterio que `platformDid` del backend), o el `didSlug` de un perfil local. Un emisor externo con el mismo slug (`did:web:externo.example:org:red-btb`), un DID que no es did:web o un identificador que mezcla DIDs locales y externos no se atribuyen a ninguna organización local: sus fichas no cuentan como avance de las rutas locales ni piden ofertas a su catálogo. Con ese valor consultan `/api/publico/organizaciones/<slug>/catalogo/…`. **Solo** si esa ruta responde 404 (la consola en `unica` no la conoce) vuelven a la ruta histórica; un 503, un timeout o un error de red cuentan como falla: lista vacía, sin guardarse en la caché en memoria y con `Cache-Control: no-store`. En `multi`, `/portal/rutas` acepta `?pasos=` repetido, porque una clave puede llevar comas. La caché en memoria usa como llave `JSON.stringify` de sus partes, así que una clave o un nombre con `|` no se confunden con otra consulta.
+
+En el detalle de una credencial, `PortalRutaAvance` recibe el par `foco` (clave) y `focoOrganizacion` (organización local del emisor), así que si dos organizaciones tienen una ficha `TEJ-01`, abrir la credencial de una no muestra las rutas de la otra.
+
+## Secreto HMAC y la consola (`consola-credenciales`)
+
+Certo acepta `PORTAL_TITULAR_HMAC_SECRET` en dos formas: 64 hex minúsculos o base64/base64url de ≥ 32 bytes. En ambas firma con el **texto** de la variable (UTF-8, sin decodificar), así que la firma es la misma que calcula la consola con ese mismo texto.
+
+**La consola no acepta todavía base64.** `configuracionPortal()` en `consola-credenciales/backend/src/services/portal-seguridad.ts` exige exactamente `^[a-f0-9]{64}$` (y que no coincida con `HMAC_ACTOR_SECRET`); con otro valor responde **503 antes de verificar la firma**. Por eso:
+
+- aceptar base64 en Certo solo evita el 503 **local** de Certo (el que veía nas-btb desde el 22-nov) durante la transición; no hace que una consola actual acepte ese secreto;
+- en el despliegue hay que **rotar el secreto a 64 hex minúsculos** (`openssl rand -hex 32`), el mismo texto en Certo y en la consola, hasta que la consola acepte también base64 en un cambio coordinado y probado contra su verificador real;
+- las pruebas de Certo (`portal-titular-secreto-multi.test.ts`) replican la firma, no la validación de formato de la consola: no sustituyen esa prueba cruzada.

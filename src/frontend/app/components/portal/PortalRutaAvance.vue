@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { agruparPorOrganizacion, organizacionDelEmisor } from '#shared/organizacion'
+import { agruparPorOrganizacion, hostsLocales, organizacionDelEmisor } from '#shared/organizacion'
 import { apiClient } from '~/api/api-client'
 
 // Vista de avance de las rutas apilables (adenda 0026, 14-oct-2026): «Ruta X:
@@ -7,11 +7,14 @@ import { apiClient } from '~/api/api-client'
 // imagen solo del portal, nunca la emitida) y el paso que falta, con enlace a
 // su oferta. El avance se calcula aquí con las credenciales vigentes de la
 // persona; a la consola solo se le preguntan las rutas públicas de esas fichas.
-// Con `foco` (la clave de la credencial abierta) se muestran solo sus rutas.
+// Con `foco` (la clave de la credencial abierta) y `focoOrganizacion` (la
+// organización local de su emisor) se muestran solo sus rutas.
 // Multi-organización: la clave de una ficha solo es única dentro de su
-// organización (la del emisor), así que se pregunta a cada catálogo por sus
-// fichas y el avance se cuenta por el par organización y clave.
-const props = defineProps<{ credentials?: any[], foco?: string }>()
+// organización (la del emisor local), así que se pregunta a cada catálogo por
+// sus fichas, y el avance y el foco se cuentan por el par organización y clave.
+const props = defineProps<{ credentials?: any[], foco?: string, focoOrganizacion?: string }>()
+const locales = hostsLocales(useRuntimeConfig().public)
+const organizacionDe = (c: any) => organizacionDelEmisor(c?.issuer, locales)
 const { t } = useI18n()
 const propias = ref<any[]>([])
 const rutas = ref<any[]>([])
@@ -20,7 +23,7 @@ const sinImagen = reactive<Record<string, boolean>>({})
 const metadata = (c: any) => c?.achievementMetadata0023 || c?.achievement?.metadata0023 || {}
 const claveDe = (c: any) => String(metadata(c).humanCode || '')
 const par = (organizacion: string | undefined, clave: string) => `${organizacion || ''}|${clave}`
-const parDe = (c: any) => claveDe(c) ? par(organizacionDelEmisor(c?.issuer), claveDe(c)) : ''
+const parDe = (c: any) => claveDe(c) ? par(organizacionDe(c), claveDe(c)) : ''
 function vigente(c: any) {
   if (c?.revoked) {
     return false
@@ -45,7 +48,7 @@ async function cargar() {
     }
   }
   const grupos = agruparPorOrganizacion(lista.value.filter(vigente).filter(claveDe)
-    .map(c => ({ clave: claveDe(c), organizacion: organizacionDelEmisor(c?.issuer) })))
+    .map(c => ({ clave: claveDe(c), organizacion: organizacionDe(c) })))
   if (!grupos.size) {
     return
   }
@@ -69,7 +72,8 @@ onMounted(cargar)
 watch(() => props.credentials?.length, cargar)
 
 const visibles = computed(() => rutas.value
-  .filter(r => !props.foco || r.pasos.some((p: any) => p.clave === props.foco))
+  // Una ruta de otra organización con una ficha de la misma clave no es de esta credencial.
+  .filter(r => !props.foco || ((r.organizacion || '') === (props.focoOrganizacion || '') && r.pasos.some((p: any) => p.clave === props.foco)))
   .map((r) => {
     const pasos = r.pasos.map((p: any) => ({ ...p, hecho: tengo.value.has(par(r.organizacion, p.clave)) }))
     const hechos = pasos.filter((p: any) => p.hecho).length

@@ -167,6 +167,10 @@ export default defineNuxtConfig({
       // Public visibility switch only; backend authorization remains independent.
       portalTitularEnabled: false,
       websiteUrl,
+      // Host del did:web de la instalación si no es el de websiteUrl (el mismo
+      // valor que ISSUER_DID_WEB_HOST del backend). El portal solo atribuye
+      // organización local a emisores did:web:<este host>:org:<slug>.
+      issuerDidHost: process.env.NUXT_PUBLIC_ISSUER_DID_HOST || '',
       brandName: process.env.NUXT_PUBLIC_BRAND_NAME || '',
       // Organización sobre el título de la portada (p. ej. la institución); vacía, no se muestra.
       brandOrganization: process.env.NUXT_PUBLIC_BRAND_ORGANIZATION || '',
