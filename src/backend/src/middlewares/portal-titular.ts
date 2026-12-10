@@ -23,10 +23,12 @@ export async function readBody(ctx: any) {
     catch { return fail(400, 'No pudimos leer el formulario. Revisa los datos y vuelve a intentarlo.') }
   } finally { clearTimeout(timer) }
 }
-function logPath(path: string): string {
+export function logPath(path: string): string {
   // Templates only: even a catalog key or a request reference can identify a person.
   if (/^\/api\/portal-titular\/(?:auth\/(?:iniciar|callback|salir)|sesion|instancias|catalogo-publico|solicitudes-saberes)$/.test(path)) return path
-  if (path.startsWith(`${PREFIX}/catalogo-publico/`)) return `${PREFIX}/catalogo-publico/:clave`
+  if (path.startsWith(`${PREFIX}/catalogo-publico/`)) {
+    return `${PREFIX}/catalogo-publico/${path.slice(`${PREFIX}/catalogo-publico/`.length).includes('/') ? ':organizacion/' : ''}:clave`
+  }
   const detail = path.match(/^\/api\/portal-titular\/solicitudes-saberes\/[^/]+(?:\/(subsanar|reapertura|confirmar-correo))?$/)
   if (detail) return `${PREFIX}/solicitudes-saberes/:referencia${detail[1] ? `/${detail[1]}` : ''}`
   return `${PREFIX}/:ruta`

@@ -23,6 +23,8 @@ export interface SolicitudSaberes {
   instanciaDecide?: string
   resueltaEn?: string
   estadoCredencial?: string
+  /** Solo en modo multi: slug de la organización del expediente. */
+  organizacion?: string
 }
 export const estadosSaberes: Record<string, string> = {
   presentada: 'Recibida', en_revision: 'En revisión', subsanada: 'Información completada',

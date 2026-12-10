@@ -3,7 +3,8 @@
 // 1 a 3 ofertas institucionales relacionadas con una credencial, cada una con el
 // motivo («Comparte la habilidad…») y su página de inscripción. Se pide en el
 // cliente, después de montar; si no hay relación o algo falla, no se muestra.
-const props = defineProps<{ clave?: string, nombre?: string, titulo?: string }>()
+// `organizacion`: slug del emisor (multi-organización); acota la consulta a su catálogo.
+const props = defineProps<{ clave?: string, nombre?: string, titulo?: string, organizacion?: string }>()
 const { t } = useI18n()
 const ofertas = ref<any[]>([])
 const sinImagen = reactive<Record<string, boolean>>({})
@@ -14,7 +15,7 @@ async function cargar() {
     return
   }
   try {
-    const r = await $fetch<{ data: any[] }>('/portal/oferta-relacionada', { query: { ...(props.clave ? { clave: props.clave } : {}), ...(props.nombre ? { nombre: props.nombre } : {}) } })
+    const r = await $fetch<{ data: any[] }>('/portal/oferta-relacionada', { query: { ...(props.clave ? { clave: props.clave } : {}), ...(props.nombre ? { nombre: props.nombre } : {}), ...(props.organizacion ? { organizacion: props.organizacion } : {}) } })
     ofertas.value = Array.isArray(r?.data) ? r.data : []
   }
   catch {
@@ -22,7 +23,7 @@ async function cargar() {
   }
 }
 onMounted(cargar)
-watch(() => [props.clave, props.nombre], cargar)
+watch(() => [props.clave, props.nombre, props.organizacion], cargar)
 
 function motivo(o: any) {
   const valor = o.motivo?.valor

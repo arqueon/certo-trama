@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hostsLocales, organizacionDelEmisor } from '#shared/organizacion'
 import { useMounted } from '@vueuse/core'
 import { credentialMetadata, didWebDomain, qualificationLabel, resolvedResults, resultAnchor, skillFrameworks } from '~/utils/credential-metadata'
 import { safeHttpUrl } from '~/utils/portal'
@@ -26,6 +27,8 @@ const signedIn = computed(() => mounted.value && authStore.isAuthenticated)
 
 const raw = computed(() => props.result?.rawCredential)
 const marcos = skillFrameworks(useRuntimeConfig().public)
+// Organización local del emisor (vacía si el emisor es externo, aunque comparta slug).
+const organizacion = computed(() => organizacionDelEmisor(props.credential?.issuer, hostsLocales(useRuntimeConfig().public)))
 const info = computed(() => credentialMetadata(props.credential, raw.value, marcos))
 const evaluated = computed(() => resolvedResults(props.credential))
 const checks = computed<any[]>(() => props.result?.checks || [])
@@ -314,8 +317,8 @@ async function copy() {
           </dl>
         </section>
 
-        <PortalRutaAvance v-if="holder && info.achievement.humanCode" :foco="info.achievement.humanCode" class="mc-detalle__siguientes" />
-        <PortalSiguientes v-if="holder" :clave="info.achievement.humanCode" :nombre="credential.name" class="mc-detalle__siguientes" />
+        <PortalRutaAvance v-if="holder && info.achievement.humanCode" :foco="info.achievement.humanCode" :foco-organizacion="organizacion" class="mc-detalle__siguientes" />
+        <PortalSiguientes v-if="holder" :clave="info.achievement.humanCode" :nombre="credential.name" :organizacion="organizacion" class="mc-detalle__siguientes" />
       </div>
 
       <aside class="mc-detalle__lateral" :class="{ 'mc-detalle__lateral--titular': holder }">

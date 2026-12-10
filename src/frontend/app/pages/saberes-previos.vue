@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { buscarSeleccion, esMulti, instanciasDe, rutaFicha, seleccion } from '#shared/organizacion'
 import type { SolicitudSaberes } from '~/composables/useSaberesPrevios'
 import SolicitudTitular from '~/components/saberes/SolicitudTitular.vue'
 import SolicitudTitularB from '~/components/saberes/SolicitudTitularB.vue'
@@ -16,7 +17,7 @@ const cargando = ref(true)
 const error = ref('')
 const mensaje = ref('')
 const catalogo = ref<any[]>([])
-const instancias = ref<{ clave: string; nombre: string }[]>([])
+const instancias = ref<{ clave: string, nombre: string, organizacion?: string }[]>([])
 const solicitudes = ref<SolicitudSaberes[]>([])
 const ficha = ref<any>(null)
 const cargandoFicha = ref(false)
@@ -30,15 +31,33 @@ const ahora = ref(Date.now())
 const esperaSegundos = computed(() => Math.max(0, Math.ceil((esperarHasta.value - ahora.value) / 1000)))
 let reloj: ReturnType<typeof setInterval> | undefined
 onUnmounted(() => { if (reloj) clearInterval(reloj) })
-const datos = reactive({ nombreCompleto: '', matricula: '', claveLogro: '', instancia: '', descripcionSaberes: '', evidencias: '', fechaLogro: '', solicitudAnterior: '' })
+// `organizacion` solo se llena en modo multi (consola F1): es la de la ficha
+// elegida, y con ella se acotan las instancias. Vacía, no se envía (modo unica).
+const datos = reactive({ nombreCompleto: '', matricula: '', claveLogro: '', instancia: '', descripcionSaberes: '', evidencias: '', fechaLogro: '', solicitudAnterior: '', organizacion: '' })
+// En multi la clave de una ficha solo es única dentro de su organización: se elige el par.
+const fichaSeleccion = ref('')
+const multi = computed(() => esMulti(catalogo.value))
+const instanciasVisibles = computed(() => multi.value && !datos.organizacion ? [] : instanciasDe(instancias.value, datos.organizacion))
+const etiquetaFicha = (c: any) => multi.value && c.organizacion ? `${c.nombre} · ${c.organizacion}` : c.nombre
+watch(instanciasVisibles, (lista) => {
+  if (datos.instancia && !lista.some(i => i.clave === datos.instancia)) {
+    datos.instancia = ''
+  }
+})
 let fichaPeticion = 0
-watch(() => datos.claveLogro, async (clave) => {
+watch(fichaSeleccion, async (valor) => {
   const numero = ++fichaPeticion; ficha.value = null
   datos.solicitudAnterior = ''
-  if (!clave) { cargandoFicha.value = false; return }
+  const elegida = buscarSeleccion(catalogo.value, valor)
+  datos.claveLogro = elegida?.clave || ''
+  datos.organizacion = elegida?.organizacion || ''
+  if (!elegida) {
+    cargandoFicha.value = false
+    return
+  }
   cargandoFicha.value = true
   try {
-    const r = await request(`catalogo-publico/${encodeURIComponent(clave)}`)
+    const r = await request(rutaFicha(elegida))
     if (numero === fichaPeticion) ficha.value = r.data
   } catch { if (numero === fichaPeticion) error.value = txt('fichaError', 'No se pudo consultar la ficha. Vuelve a seleccionarla antes de enviar.') }
   finally { if (numero === fichaPeticion) cargandoFicha.value = false }
@@ -70,7 +89,7 @@ async function nueva(s?: SolicitudSaberes) {
   if (enviando.value || envioIncierto.value) return
   datos.solicitudAnterior = ''
   if (s) {
-    datos.claveLogro = s.logro.clave; datos.instancia = s.instancia || ''
+    fichaSeleccion.value = seleccion({ clave: s.logro.clave, organizacion: s.organizacion }); datos.instancia = s.instancia || ''
     datos.descripcionSaberes = s.descripcionSaberes; datos.evidencias = s.evidencias || ''
     datos.matricula = s.matricula || ''; datos.fechaLogro = s.fechaLogro || ''
     datos.nombreCompleto = s.solicitanteNombre || sesion.value?.nombre || ''
@@ -107,7 +126,7 @@ async function enviar(reintento = false) {
   } finally { enviando.value = false }
 }
 async function salir() {
-  try { await request('auth/salir', {}); sesion.value = null; solicitudes.value = []; ficha.value = null }
+  try { await request('auth/salir', {}); sesion.value = null; solicitudes.value = []; fichaSeleccion.value = ''; ficha.value = null }
   catch { error.value = txt('errLeave', 'No pudimos cerrar la sesión. Vuelve a intentarlo.') }
 }
 onMounted(async () => {
@@ -220,9 +239,9 @@ onMounted(async () => {
                 <h3><span aria-hidden="true">1</span>{{ t('portal.b.saberes.part1') }}</h3>
                 <label class="mc-campo">
                   <span>{{ t('portal.b.saberes.ficha') }}</span>
-                  <select id="ficha-saberes" v-model="datos.claveLogro" required>
+                  <select id="ficha-saberes" v-model="fichaSeleccion" required data-testid="saberes-ficha-select">
                     <option value="" disabled>{{ t('portal.b.saberes.fichaChoose') }}</option>
-                    <option v-for="c in catalogo" :key="c.clave" :value="c.clave">{{ c.nombre }}</option>
+                    <option v-for="c in catalogo" :key="seleccion(c)" :value="seleccion(c)">{{ etiquetaFicha(c) }}</option>
                   </select>
                 </label>
                 <p v-if="!catalogo.length" class="mc-suave">
@@ -235,6 +254,9 @@ onMounted(async () => {
                   <h4 class="mc-titulo">
                     {{ ficha.nombre }}
                   </h4>
+                  <p v-if="ficha.organizacion" class="mc-suave" data-testid="saberes-ficha-organizacion">
+                    {{ t('portal.b.saberes.organizacion') }}: {{ ficha.organizacion }}
+                  </p>
                   <p v-if="ficha.proposito">
                     {{ ficha.proposito }}
                   </p>
@@ -287,12 +309,15 @@ onMounted(async () => {
                 </div>
                 <label class="mc-campo">
                   <span>{{ t('portal.b.saberes.instancia') }}</span>
-                  <select v-model="datos.instancia" required>
+                  <select v-model="datos.instancia" required data-testid="saberes-instancia-select">
                     <option value="" disabled>{{ t('portal.b.saberes.instanciaChoose') }}</option>
-                    <option v-for="i in instancias" :key="i.clave" :value="i.clave">{{ i.nombre }}</option>
+                    <option v-for="i in instanciasVisibles" :key="seleccion(i)" :value="i.clave">{{ i.nombre }}</option>
                   </select>
                 </label>
-                <p v-if="!instancias.length" class="mc-suave">
+                <p v-if="multi && !datos.organizacion" class="mc-suave">
+                  {{ t('portal.b.saberes.instanciaFirst') }}
+                </p>
+                <p v-else-if="!instanciasVisibles.length" class="mc-suave">
                   {{ t('portal.b.saberes.instanciaNone') }}
                 </p>
               </div>
@@ -336,7 +361,7 @@ onMounted(async () => {
                 <p class="mc-suave">
                   {{ t('portal.b.saberes.deadline') }}
                 </p>
-                <button class="mc-boton" data-testid="saberes-presentar" :disabled="!sesion.correoVerificado || !ficha || !instancias.length || esperaSegundos > 0">
+                <button class="mc-boton" data-testid="saberes-presentar" :disabled="!sesion.correoVerificado || !ficha || !instanciasVisibles.length || esperaSegundos > 0">
                   {{ enviando ? t('portal.b.saberes.sending') : t('portal.b.saberes.submit') }}
                 </button>
               </div>
@@ -412,13 +437,21 @@ onMounted(async () => {
             <legend>Datos de la solicitud</legend>
             <label for="nombre-saberes">Nombre completo</label><input id="nombre-saberes" v-model="datos.nombreCompleto" required maxlength="255" autocomplete="name">
             <label>Matrícula (opcional)<input v-model="datos.matricula" maxlength="100"></label>
-            <label>Instancia a la que diriges tu solicitud<select v-model="datos.instancia" required><option value="" disabled>Elige una instancia</option><option v-for="i in instancias" :key="i.clave" :value="i.clave">{{ i.nombre }}</option></select></label>
-            <p v-if="!instancias.length">No hay instancias disponibles por el momento. Inténtalo más adelante.</p>
-            <label>Microcredencial que quieres solicitar<select v-model="datos.claveLogro" required><option value="" disabled>Elige una ficha</option><option v-for="c in catalogo" :key="c.clave" :value="c.clave">{{ c.nombre }}</option></select></label>
+            <label>Instancia a la que diriges tu solicitud<select v-model="datos.instancia" required><option value="" disabled>Elige una instancia</option><option v-for="i in instanciasVisibles" :key="seleccion(i)" :value="i.clave">{{ i.nombre }}</option></select></label>
+            <p v-if="multi && !datos.organizacion">
+              Elige primero la microcredencial: las instancias dependen de la organización que la ofrece.
+            </p>
+            <p v-else-if="!instanciasVisibles.length">
+              No hay instancias disponibles por el momento. Inténtalo más adelante.
+            </p>
+            <label>Microcredencial que quieres solicitar<select v-model="fichaSeleccion" required><option value="" disabled>Elige una ficha</option><option v-for="c in catalogo" :key="seleccion(c)" :value="seleccion(c)">{{ etiquetaFicha(c) }}</option></select></label>
             <p v-if="!catalogo.length">No hay fichas disponibles por el momento. Inténtalo más adelante.</p>
             <p v-if="cargandoFicha" role="status">Consultando los criterios…</p>
             <div v-if="ficha" class="respuesta">
               <h3>{{ ficha.nombre }}</h3>
+              <p v-if="ficha.organizacion">
+                Organización: {{ ficha.organizacion }}
+              </p>
               <p v-if="ficha.proposito">{{ ficha.proposito }}</p>
               <p v-if="ficha.resultadoAprendizaje"><strong>Qué debes demostrar:</strong> {{ ficha.resultadoAprendizaje }}</p>
               <p v-if="ficha.perfilIngreso"><strong>A quién está dirigida:</strong> {{ ficha.perfilIngreso }}</p>
@@ -444,7 +477,7 @@ onMounted(async () => {
             <label>Evidencias o referencias que puedes aportar (opcional)<textarea v-model="datos.evidencias" maxlength="20000" rows="4" /></label>
             <label>Fecha en que lograste estos saberes (opcional)<input v-model="datos.fechaLogro" type="date"></label>
             <p>Antes de enviar, comprueba que elegiste la instancia y la microcredencial correctas, y que tus ejemplos explican qué sabes hacer.</p>
-            <button class="boton" :disabled="!sesion.correoVerificado || !ficha || !instancias.length || esperaSegundos > 0">{{ enviando ? 'Enviando…' : 'Presentar solicitud' }}</button>
+            <button class="boton" :disabled="!sesion.correoVerificado || !ficha || !instanciasVisibles.length || esperaSegundos > 0">{{ enviando ? 'Enviando…' : 'Presentar solicitud' }}</button>
           </fieldset>
         </form>
         <div v-if="envioIncierto" class="aviso" role="status">

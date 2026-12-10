@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hostsLocales, organizacionDelEmisor } from '#shared/organizacion'
 import { useMounted } from '@vueuse/core'
 import { apiClient } from '~/api/api-client'
 import { skillFrameworks, skillsOf } from '~/utils/credential-metadata'
@@ -55,6 +56,7 @@ const websiteUrl = useRuntimeConfig().public.websiteUrl || WEBSITE_URL
 const metadata = (c: any) => c?.achievementMetadata0023 || c?.achievement?.metadata0023 || {}
 const fichaClave = (c: any) => metadata(c).humanCode || ''
 const marcos = skillFrameworks(useRuntimeConfig().public)
+const locales = hostsLocales(useRuntimeConfig().public)
 const skillNames = (c: any) => skillsOf(metadata(c).alignment || [], marcos).map(s => s.name)
 const linkedinOf = (c: any) => ({
   name: c.name || c.achievement?.name || '',
@@ -167,7 +169,7 @@ async function exportHistory() {
               </ul>
             </section>
             <PortalRutaAvance :credentials="credentials" />
-            <PortalSiguientes v-if="featured" :clave="fichaClave(featured)" :nombre="featured.name || featured.achievement?.name" />
+            <PortalSiguientes v-if="featured" :clave="fichaClave(featured)" :nombre="featured.name || featured.achievement?.name" :organizacion="organizacionDelEmisor(featured.issuer, locales)" />
           </div>
 
           <aside class="mc-accesos" :aria-label="t('portal.b.home.shortcuts')">
