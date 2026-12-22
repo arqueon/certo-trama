@@ -1,0 +1,11 @@
+scripts:
+  setup: |
+    bash scripts/orca-worktree.sh setup
+  archive: |
+    bash scripts/orca-worktree.sh archive
+setupAgentStartupPolicy: start-immediately
+defaultTabs:
+  - title: Agente
+  - title: Puertos y comandos
+    command: bash scripts/orca-worktree.sh info
+    color: "#64748b"
