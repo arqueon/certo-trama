@@ -34,7 +34,10 @@ describe('ecdsa-sd-2023 (selective disclosure) through verifier-core', () => {
       ['valid_from', 'success'], ['expiration', 'success'], ['not_revoked', 'skipped'],
     ])
     expect(offline).not.toHaveBeenCalled()
-  })
+  // First test of the file: it pays the cold load of the ecdsa-sd-2023 modules
+  // (~1.7 s with an empty Jest cache here, several times that on a slow CI
+  // runner), so it needs more than Jest's default 5 s. The others run warm.
+  }, 30_000)
 
   test('a derivation that discloses an optional claim also verifies', async () => {
     const credential = vector('ob3-did-key-disclosed.json')
