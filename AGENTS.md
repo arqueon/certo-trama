@@ -11,3 +11,4 @@
 ## Flujo en Orca y memoria
 - **Hindsight:** consultar y retener en `arq-agentes` y `arq-infra` (sin secretos).
 - **Git / `repos`:** trabajar en rama propia y hacer commit + push al terminar.
+- **Puertos por worktree:** `orca.yaml` + `scripts/orca-worktree.sh` reservan puertos únicos (Nuxt 3500-3599, Strapi 1600-1699); usa `bash scripts/orca-worktree.sh info`.
