@@ -54,9 +54,19 @@ try:
             txt = open(os.path.join(path, ".orca-worktree.env")).read()
         except OSError:
             continue
-        m = re.search(r'^%s="?(\d+)"?$' % key, txt, re.M)
-        if m:
-            claimed.add(int(m.group(1)))
+        # Formato estricto y una sola aparición por clave; si no, el archivo se
+        # rechaza (ese worktree regenerará el suyo al validarlo).
+        keys = ("ORCA_WORKSPACE_NAME", "ORCA_FRONTEND_PORT", "ORCA_BACKEND_PORT")
+        seen = {}
+        ok = len(txt.splitlines()) <= 10
+        for ln in txt.splitlines():
+            m = re.fullmatch(r'(%s)="([A-Za-z0-9._-]*)"' % "|".join(keys), ln)
+            if not m or m.group(1) in seen:
+                ok = False
+                break
+            seen[m.group(1)] = m.group(2)
+        if ok and key in seen and seen[key].isdigit():
+            claimed.add(int(seen[key]))
 except Exception:
     pass
 start = int(hashlib.sha256(seed.encode()).hexdigest()[:8], 16) % span
@@ -90,21 +100,23 @@ workspace_name() {
 # Deja ENV_WS / ENV_FE / ENV_BE. Uso: env_is_valid <nombre-esperado>
 ENV_WS="" ENV_FE="" ENV_BE=""
 env_is_valid() {
-  local name="$1" line n=0
+  local name="$1" line n=0 s_ws=0 s_fe=0 s_be=0
   ENV_WS="" ENV_FE="" ENV_BE=""
   [ -f "$ENV_FILE" ] && [ ! -L "$ENV_FILE" ] || return 1
   while IFS= read -r line || [ -n "$line" ]; do
     n=$((n+1)); [ "$n" -le 10 ] || return 1
     if [[ "$line" =~ ^(ORCA_WORKSPACE_NAME|ORCA_FRONTEND_PORT|ORCA_BACKEND_PORT)=\"([A-Za-z0-9._-]*)\"$ ]]; then
       case "${BASH_REMATCH[1]}" in
-        ORCA_WORKSPACE_NAME) ENV_WS="${BASH_REMATCH[2]}" ;;
-        ORCA_FRONTEND_PORT) ENV_FE="${BASH_REMATCH[2]}" ;;
-        ORCA_BACKEND_PORT) ENV_BE="${BASH_REMATCH[2]}" ;;
+        ORCA_WORKSPACE_NAME) s_ws=$((s_ws+1)); ENV_WS="${BASH_REMATCH[2]}" ;;
+        ORCA_FRONTEND_PORT) s_fe=$((s_fe+1)); ENV_FE="${BASH_REMATCH[2]}" ;;
+        ORCA_BACKEND_PORT) s_be=$((s_be+1)); ENV_BE="${BASH_REMATCH[2]}" ;;
       esac
     else
       return 1
     fi
   done < "$ENV_FILE"
+  # Exactamente una aparición por clave.
+  [ "$s_ws" -eq 1 ] && [ "$s_fe" -eq 1 ] && [ "$s_be" -eq 1 ] || return 1
   [ -n "$ENV_WS" ] && [ "$ENV_WS" = "$name" ] \
     && in_range "$ENV_FE" "$FE_PORT_MIN" "$FE_PORT_MAX" \
     && in_range "$ENV_BE" "$BE_PORT_MIN" "$BE_PORT_MAX"
@@ -122,8 +134,8 @@ proc_start() { # starttime (campo 22 de /proc/PID/stat); vacío si no existe
   local s
   s="$(cat "/proc/$1/stat" 2>/dev/null)" || return 0
   s="${s##*) }"
-  set -- $s
-  echo "${20}"
+  local -a f; read -ra f <<< "$s"
+  echo "${f[19]}"
 }
 
 group_alive() { # pgid: ¿queda algún proceso vivo (no zombi) en el grupo?
@@ -134,8 +146,31 @@ pid_info() { # pid → "pgid sid"
   ps -o pgid=,sid= -p "$1" 2>/dev/null | awk '{print $1, $2}'
 }
 
-has_token() { # pid token: el entorno inicial del proceso contiene el token
-  tr '\0' '\n' < "/proc/$1/environ" 2>/dev/null | grep -qx "ORCA_WORKTREE_TOKEN=$2"
+is_token() { [[ "${1:-}" =~ ^[0-9a-f]{32}$ ]]; }
+
+has_token() { # pid token: el entorno inicial del proceso contiene el token literal
+  is_token "$2" || return 1
+  grep -zFxq -- "ORCA_WORKTREE_TOKEN=$2" "/proc/$1/environ" 2>/dev/null
+}
+
+group_pids() { # pgid: pids vivos (no zombis) del grupo
+  ps -eo pid=,pgid=,stat= 2>/dev/null | awk -v g="$1" '$2==g && $3 !~ /^Z/ {print $1}'
+}
+
+# Todos los procesos vivos del grupo llevan el token (propiedad verificable).
+group_all_token() { # pgid token
+  local p any=0
+  for p in $(group_pids "$1"); do any=1; has_token "$p" "$2" || return 1; done
+  [ "$any" -eq 1 ]
+}
+
+# TERM, luego KILL, sobre el grupo. 0 si no queda ningún proceso vivo.
+kill_group() { # pgid
+  kill -TERM -- "-$1" 2>/dev/null || true
+  for _ in $(seq 1 20); do group_alive "$1" || return 0; sleep 0.25; done
+  kill -KILL -- "-$1" 2>/dev/null || true
+  for _ in $(seq 1 10); do group_alive "$1" || return 0; sleep 0.2; done
+  ! group_alive "$1"
 }
 
 # Registro: "pid starttime pgid sid token". El proceso lo lanza este script con
@@ -159,6 +194,7 @@ run_registered() { # pidfile cmd...
     exit 1
   fi
   local tok; tok="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  is_token "$tok" || { echo "Token inválido generado; abortado." >&2; exit 1; }
   ORCA_WORKTREE_TOKEN="$tok" setsid "$@" {lockfd}>&- &
   local pid=$!
   # Espera a que setsid haya creado la sesión (el pid pasa a liderar grupo y sesión).
@@ -168,13 +204,17 @@ run_registered() { # pidfile cmd...
     echo "No se pudo crear grupo/sesión propios para el proceso; abortado." >&2
     exit 1
   fi
-  local rec="$pid $(proc_start "$pid") $pid $pid $tok"
+  local st; st="$(proc_start "$pid")"
+  local rec="$pid $st $pid $pid $tok"
   echo "$rec" > "$pidfile"
   flock -u "$lockfd"; exec {lockfd}>&-
   trap 'kill -TERM -- "-$pid" 2>/dev/null || true' INT TERM
   trap '
     exec {lockfd}>"$lock"; flock "$lockfd"
-    [ "$(cat "$pidfile" 2>/dev/null)" = "$rec" ] && rm -f "$pidfile"
+    if [ "$(cat "$pidfile" 2>/dev/null)" = "$rec" ]; then
+      if kill_group "$pid"; then rm -f "$pidfile"
+      else echo "AVISO: quedan procesos vivos en el grupo $pid; registro conservado." >&2; fi
+    fi
     exec {lockfd}>&-' EXIT
   local rc=0
   wait "$pid" || rc=$?
@@ -195,6 +235,16 @@ stop_registered() { # pidfile etiqueta
     rm -f "$pidfile"; exec {lockfd}>&-; return 0
   fi
   if [ "$(proc_start "$pid")" != "$start" ]; then
+    # El líder ya no existe: si quedan descendientes en el grupo, solo se actúa
+    # cuando TODOS llevan el token de este lanzamiento.
+    if [ "$pgid" = "$pid" ] && group_alive "$pgid"; then
+      if group_all_token "$pgid" "$tok" && kill_group "$pgid"; then
+        echo "Detenidos descendientes huérfanos de $label (grupo $pgid)."
+        rm -f "$pidfile"; exec {lockfd}>&-; return 0
+      fi
+      echo "ERROR: quedan procesos vivos en el grupo de $label (pgid $pgid) no verificables o inmortales; registro conservado." >&2
+      exec {lockfd}>&-; return 1
+    fi
     echo "Registro de $label obsoleto (el proceso ya no existe): no se mata nada."
     rm -f "$pidfile"; exec {lockfd}>&-; return 0
   fi
@@ -205,13 +255,7 @@ stop_registered() { # pidfile etiqueta
     echo "El pid $pid de $label no es un lanzamiento propio verificable: no se mata nada."
     rm -f "$pidfile"; exec {lockfd}>&-; return 0
   fi
-  kill -TERM -- "-$pgid" 2>/dev/null || true
-  for _ in $(seq 1 20); do group_alive "$pgid" || break; sleep 0.25; done
-  if group_alive "$pgid"; then
-    kill -KILL -- "-$pgid" 2>/dev/null || true
-    for _ in $(seq 1 10); do group_alive "$pgid" || break; sleep 0.2; done
-  fi
-  if group_alive "$pgid"; then
+  if ! kill_group "$pgid"; then
     echo "ERROR: quedan procesos vivos en el grupo de $label (pgid $pgid); registro conservado." >&2
     exec {lockfd}>&-; return 1
   fi
@@ -305,8 +349,8 @@ EOF
     exec 9>"$PORT_LOCK"; flock 9
     rm -f "$ENV_FILE" "$ROOT"/.orca-worktree.env.*
     exec 9>&-
+    # Los .lock se conservan (estables mientras viva el worktree; ignorados por git).
     if [ "$rc" -eq 0 ]; then
-      rm -f "$ROOT"/.orca-worktree-*.lock
       echo "Worktree limpiado ($PROJECT_NAME): solo procesos registrados y archivos temporales."
     else
       echo "Limpieza incompleta: hay procesos propios que no se pudieron detener." >&2
