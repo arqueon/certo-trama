@@ -128,10 +128,76 @@ export function creatorQueryIsPublic(query: any): boolean {
   const populatedCreator = query?.populate?.creator
   const populateFiltersCreator = populatedCreator && typeof populatedCreator === 'object'
     && JSON.stringify(populatedCreator).includes('"filters"')
-  const sorts = ([] as any[]).concat(query?.sort ?? []).flatMap(entry => typeof entry === 'string' ? entry.split(',') : [])
+  const sorts = ([] as any[]).concat(query?.sort ?? []).flatMap(entry => typeof entry === 'string' ? entry.split(',') : [entry])
   const sortsOnPublicFields = sorts.every(entry => {
-    const path = entry.trim().split(':')[0].split('.')
-    return path[0] !== 'creator' || path.length === 1 || CREATOR_FILTERS.includes(path[1])
+    if (typeof entry === 'string') {
+      const path = entry.trim().split(':')[0].split('.')
+      return path[0] !== 'creator' || path.length === 1 || CREATOR_FILTERS.includes(path[1])
+    }
+    if (entry && typeof entry === 'object' && 'creator' in entry) {
+      const creatorSort = (entry as any).creator
+      return Boolean(creatorSort && typeof creatorSort === 'object'
+        && Object.keys(creatorSort).every(field => CREATOR_FILTERS.includes(field)))
+    }
+    return true
   })
   return walkFilters(query?.filters) && !populateFiltersCreator && sortsOnPublicFields
+}
+
+const PUBLIC_PROFILE_FIELDS = new Set(PROFILE_FIELDS)
+
+function creatorWantsImage(populate: any): boolean {
+  if (!populate) return false
+  if (populate === '*' || populate === 'image' || populate === true || populate === 'true') return true
+  if (Array.isArray(populate)) return populate.some(entry => entry === '*' || entry === 'image')
+  if (typeof populate === 'object') return Boolean(populate.image && populate.image !== 'false')
+  return false
+}
+
+function narrowCreatorOption(option: any): any {
+  if (!option || typeof option !== 'object') return true
+  const rawFields = Array.isArray(option.fields) ? option.fields
+    : typeof option.fields === 'string' ? option.fields.split(',').map((s: string) => s.trim()) : undefined
+  const fields = rawFields
+    ? rawFields.filter((field: unknown) => typeof field === 'string' && PUBLIC_PROFILE_FIELDS.has(field))
+    : undefined
+  const narrowed: Record<string, any> = {
+    ...(fields ? { fields: fields.length ? fields : ['id'] } : {}),
+    ...(creatorWantsImage(option.populate) ? { populate: { image: { fields: ['url'] } } } : {}),
+  }
+  return Object.keys(narrowed).length ? narrowed : true
+}
+
+function narrowCreatorPopulateEntry(entry: unknown): unknown {
+  if (typeof entry !== 'string') return entry
+  return entry.startsWith('creator.') && entry !== 'creator.image' ? 'creator' : entry
+}
+
+/**
+ * Keeps any creator populate inside the public profile whitelist before the
+ * database query runs: private fields and nested relations (owner, publicKey,
+ * etc.) are never queried, and only `image.url` may be joined under `creator`.
+ */
+export function narrowCreatorPopulate<T extends Record<string, any>>(query: T): T {
+  const { populate } = query
+  if (!populate) return query
+  if (typeof populate === 'string') {
+    const narrowed = narrowCreatorPopulateEntry(populate)
+    return narrowed === populate ? query : { ...query, populate: narrowed }
+  }
+  if (Array.isArray(populate)) {
+    return { ...query, populate: populate.map(narrowCreatorPopulateEntry) }
+  }
+  if (typeof populate !== 'object' || !('creator' in populate)) return query
+  if (populate.creator === false || populate.creator === 'false') {
+    const { creator: _omitted, ...rest } = populate
+    return { ...query, populate: rest }
+  }
+  return {
+    ...query,
+    populate: {
+      ...populate,
+      creator: narrowCreatorOption(populate.creator),
+    },
+  }
 }

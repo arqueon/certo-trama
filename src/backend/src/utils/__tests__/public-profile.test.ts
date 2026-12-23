@@ -1,4 +1,4 @@
-import { creatorQueryIsPublic, publicAchievement } from '../public-profile'
+import { creatorQueryIsPublic, narrowCreatorPopulate, publicAchievement } from '../public-profile'
 import { publicVerification } from '../../api/credential/services/holder-access'
 
 const issuer = {
@@ -70,7 +70,24 @@ describe('documents and queries', () => {
     expect(creatorQueryIsPublic({ filters: { creator: { email: { $startsWith: 'a' } } } })).toBe(false)
     expect(creatorQueryIsPublic({ filters: { $or: [{ creator: { owner: { email: 'a' } } }] } })).toBe(false)
     expect(creatorQueryIsPublic({ sort: 'creator.email:asc' })).toBe(false)
+    expect(creatorQueryIsPublic({ sort: { creator: { email: 'asc' } } })).toBe(false)
     expect(creatorQueryIsPublic({ sort: ['name:asc', 'creator.name:desc'] })).toBe(true)
+    expect(creatorQueryIsPublic({ sort: { creator: { name: 'asc' } } })).toBe(true)
     expect(creatorQueryIsPublic({ populate: { creator: { filters: { email: 'a' } } } })).toBe(false)
+  })
+
+  it('narrows creator populate options to public fields and image url only', () => {
+    expect(narrowCreatorPopulate({ populate: { creator: { fields: ['id'] } } }))
+      .toEqual({ populate: { creator: { fields: ['id'] } } })
+    expect(narrowCreatorPopulate({ populate: { creator: { fields: ['email', 'telephone'], populate: ['owner', 'publicKey'] } } }))
+      .toEqual({ populate: { creator: { fields: ['id'] } } })
+    expect(narrowCreatorPopulate({ populate: { creator: { populate: '*' } } }))
+      .toEqual({ populate: { creator: { populate: { image: { fields: ['url'] } } } } })
+    expect(narrowCreatorPopulate({ populate: { creator: { populate: { image: { populate: 'createdBy' }, owner: true } } } }))
+      .toEqual({ populate: { creator: { populate: { image: { fields: ['url'] } } } } })
+    expect(narrowCreatorPopulate({ populate: ['image', 'creator.owner', 'creator.image'] }))
+      .toEqual({ populate: ['image', 'creator', 'creator.image'] })
+    expect(narrowCreatorPopulate({ populate: { creator: 'false', image: true } }))
+      .toEqual({ populate: { image: true } })
   })
 })
