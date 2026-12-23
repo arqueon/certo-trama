@@ -5,7 +5,7 @@ import { normalizeAchievementMetadata, normalizeCriteria } from '../../../utils/
 
 import { factories } from '@strapi/strapi'
 import { isPublicCredential, publicVerification } from '../../credential/services/holder-access'
-import { creatorQueryIsPublic, publicAchievement } from '../../../utils/public-profile'
+import { creatorQueryIsPublic, narrowCreatorPopulate, publicAchievement } from '../../../utils/public-profile'
 import { achievementsCreatedTotal } from '../../../monitoring/metrics'
 
 interface Achievement {
@@ -84,19 +84,36 @@ async function callerOwnsAchievement(strapi: any, ctx: any): Promise<boolean | n
   return callerOwnsCreator(strapi, ctx, existing.creator?.id)
 }
 
+function attachPublicCreator(sanitized: any, raw: any) {
+  if (!sanitized || !raw || !('creator' in raw)) return sanitized
+  return publicAchievement({ ...sanitized, creator: raw.creator })
+}
+
 export default factories.createCoreController('api::achievement.achievement', ({ strapi }) => ({
-  // Both reads are public and accept ?populate=: a creator that comes back
-  // populated goes out as a public profile.
+  // Both reads are public (`auth: false`) and accept ?populate=. Strapi 5's
+  // output sanitizer removes every relation when `ctx.state.auth` is empty
+  // (even when a service JWT is sent), so `creator` is re-attached from the
+  // same batched query result through `publicAchievement` (whitelist only).
   async find(ctx) {
     if (!creatorQueryIsPublic(ctx.query)) return ctx.badRequest('Unsupported filter on the creator')
-    const response: any = await super.find(ctx)
-    return Array.isArray(response?.data) ? { ...response, data: response.data.map(publicAchievement) } : response
+    await this.validateQuery(ctx)
+    const sanitizedQuery = narrowCreatorPopulate(await this.sanitizeQuery(ctx))
+    const { results, pagination } = await strapi.service('api::achievement.achievement').find(sanitizedQuery)
+    const sanitizedResults = await this.sanitizeOutput(results, ctx)
+    const data = Array.isArray(sanitizedResults)
+      ? sanitizedResults.map((row, index) => attachPublicCreator(row, results[index]))
+      : sanitizedResults
+    return this.transformResponse(data, { pagination })
   },
 
   async findOne(ctx) {
     if (!creatorQueryIsPublic(ctx.query)) return ctx.badRequest('Unsupported filter on the creator')
-    const response: any = await super.findOne(ctx)
-    return response?.data ? { ...response, data: publicAchievement(response.data) } : response
+    const { id } = ctx.params
+    await this.validateQuery(ctx)
+    const sanitizedQuery = narrowCreatorPopulate(await this.sanitizeQuery(ctx))
+    const entity = await strapi.service('api::achievement.achievement').findOne(id, sanitizedQuery)
+    const sanitizedEntity = await this.sanitizeOutput(entity, ctx)
+    return this.transformResponse(attachPublicCreator(sanitizedEntity, entity))
   },
 
   async update(ctx) {
