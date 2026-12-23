@@ -39,7 +39,10 @@ fs.mkdirSync(path.join(backendDir, 'public/uploads'), { recursive: true })
 const { compileStrapi, createStrapi } = require('@strapi/strapi')
 
 let app
+let shuttingDown = false
 async function shutdown(code = 0) {
+  if (shuttingDown) return
+  shuttingDown = true
   try {
     if (app) await app.destroy()
   } catch {
@@ -53,8 +56,16 @@ async function shutdown(code = 0) {
   process.exit(code)
 }
 
+function sendIpc(payload) {
+  if (typeof process.send === 'function' && process.connected) {
+    process.send(payload)
+  }
+}
+
 process.on('SIGTERM', () => void shutdown(0))
 process.on('SIGINT', () => void shutdown(0))
+// If Jest dies abruptly (e.g. SIGKILL), the IPC channel disconnects: exit cleanly.
+process.on('disconnect', () => void shutdown(0))
 process.on('message', (msg) => {
   if (msg === 'shutdown') void shutdown(0)
 })
@@ -117,6 +128,8 @@ async function main() {
     },
   })
 
+  const hasDidSlug = Boolean(app.contentType('api::profile.profile')?.attributes?.didSlug)
+
   const issuer = await app.entityService.create('api::profile.profile', {
     data: {
       name: 'Organizacion Publica HTTP',
@@ -136,6 +149,21 @@ async function main() {
           publicKeyJwk: { kty: 'OKP', crv: 'Ed25519', x: 'PUBLIC_X_ONLY', d: 'SECRET_JWK_D_MATERIAL' },
         },
       ],
+      publishedAt: new Date(),
+    },
+  })
+
+  const issuer2 = await app.entityService.create('api::profile.profile', {
+    data: {
+      name: 'Segunda Organizacion HTTP',
+      email: 'correo-emisor-b-privado@example.test',
+      telephone: '+52 33 7777 6666',
+      url: 'https://emisor-b.example.test',
+      description: 'Segundo perfil emisor de prueba HTTP',
+      did: 'did:web:emisor-b.example.test',
+      ...(hasDidSlug ? { didSlug: 'org-b' } : {}),
+      profileType: 'Issuer',
+      owner: ownerUser.id,
       publishedAt: new Date(),
     },
   })
@@ -173,7 +201,7 @@ async function main() {
       name: 'Logro HTTP B',
       description: 'Descripcion B',
       achievementId: 'logro-http-b',
-      creator: issuer.id,
+      creator: issuer2.id,
       publishedAt: new Date(),
     },
   })
@@ -222,28 +250,42 @@ async function main() {
     throw new Error(`Service login failed: ${loginRes.status} ${JSON.stringify(loginJson)}`)
   }
 
-  // Count SQL queries touching the `profiles` table so the test can verify
-  // listing many achievements does not do 1 query per row.
-  let profileQueries = 0
+  // Record SQL statements executed by Strapi so the test can verify both
+  // batched loading (no N+1) and that narrowCreatorPopulate prevents nested
+  // creator joins from querying private/extra tables.
+  let recordedSql = []
   app.db.connection.on('query', (q) => {
-    const sql = String(q?.sql || '').toLowerCase()
-    if (sql.includes('profiles')) profileQueries += 1
+    recordedSql.push(String(q?.sql || '').toLowerCase())
   })
-  // Expose query counter over IPC on demand.
   process.on('message', (msg) => {
-    if (msg && msg.type === 'reset-query-count') {
-      profileQueries = 0
-      process.send({ type: 'query-count', id: msg.id, count: profileQueries })
-    } else if (msg && msg.type === 'get-query-count') {
-      process.send({ type: 'query-count', id: msg.id, count: profileQueries })
+    if (msg && msg.type === 'reset-queries') {
+      recordedSql = []
+      sendIpc({ type: 'queries', id: msg.id, sql: [] })
+    } else if (msg && msg.type === 'get-queries') {
+      sendIpc({ type: 'queries', id: msg.id, sql: recordedSql })
     }
   })
 
-  process.send({
+  sendIpc({
     type: 'ready',
     baseUrl,
     serviceJwt: loginJson.jwt,
-    issuer: { id: issuer.id, name: issuer.name, url: issuer.url, description: issuer.description, did: issuer.did },
+    issuer: {
+      id: issuer.id,
+      name: issuer.name,
+      url: issuer.url,
+      description: issuer.description,
+      did: issuer.did,
+      ...(hasDidSlug ? { didSlug: null } : {}),
+    },
+    issuer2: {
+      id: issuer2.id,
+      name: issuer2.name,
+      url: issuer2.url,
+      description: issuer2.description,
+      did: issuer2.did,
+      ...(hasDidSlug ? { didSlug: 'org-b' } : {}),
+    },
     achievements: {
       a: { id: achievementA.id, documentId: achievementA.documentId },
       b: { id: achievementB.id, documentId: achievementB.documentId },
@@ -251,10 +293,12 @@ async function main() {
     },
     secrets: [
       'correo-emisor-privado@example.test',
+      'correo-emisor-b-privado@example.test',
       'duenio-privado@example.test',
       'servicio-privado@example.test',
       'titular-privado@example.test',
       '+52 33 9999 8888',
+      '+52 33 7777 6666',
       'SECRET_JWK_D_MATERIAL',
       'PUBLIC_X_ONLY',
       'key-http-1',
@@ -264,7 +308,10 @@ async function main() {
 }
 
 main().catch((err) => {
-  if (process.send) process.send({ type: 'error', message: err?.stack || String(err) })
-  else console.error(err)
+  if (typeof process.send === 'function' && process.connected) {
+    process.send({ type: 'error', message: err?.stack || String(err) })
+  } else {
+    console.error(err)
+  }
   void shutdown(1)
 })
