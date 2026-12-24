@@ -9,6 +9,13 @@
 // A profile without didSlug behaves exactly as before (single-issuer instances
 // such as UDGPlus never set it). didSlug is never writable through the REST API.
 
+/**
+ * The issuer policy refuses this profile. Its message is shown to whoever
+ * asked to issue, so it must not name server settings. Database errors while
+ * checking the policy are not this class.
+ */
+export class SigningNotAllowed extends Error {}
+
 /** Permanent, lowercase, never reused: it is part of every credential the organization signs. */
 export const ORG_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/
 
@@ -69,7 +76,7 @@ export function isLocalDid(strapi: any, did: unknown): boolean {
 export async function assertIssuerProfile(strapi: any, profileId: number | string) {
   if (await profileSlug(strapi, profileId)) return
   if (process.env.ISSUER_DID_WEB_PROFILE_ID && String(profileId) !== process.env.ISSUER_DID_WEB_PROFILE_ID) {
-    throw new Error('Issuer profile is not authorized for this did:web')
+    throw new SigningNotAllowed('Issuer profile is not authorized for this did:web')
   }
 }
 
@@ -89,7 +96,7 @@ export async function assertMaySign(strapi: any, profileId: number | string, typ
   if (!platformEndorsementsOnly() || await profileSlug(strapi, profileId)) return
   const types = Array.isArray(type) ? type : [type]
   if (!types.includes('EndorsementCredential')) {
-    throw new Error('The platform DID signs only EndorsementCredential (ISSUER_PLATFORM_ENDORSEMENTS_ONLY): issue from an organization profile')
+    throw new SigningNotAllowed('The platform DID signs only EndorsementCredential: issue from an organization profile')
   }
 }
 

@@ -6,6 +6,7 @@ import { factories } from '@strapi/strapi'
 import { errors } from '@strapi/utils'
 import crypto from 'crypto'
 import { issuerDidFor } from '../../../utils/issuer-did'
+import { confirmSaved, failureReason } from '../../../utils/issuance-outcome'
 import { signCredential } from '../../../utils/data-integrity'
 const { ApplicationError } = errors
 
@@ -20,6 +21,15 @@ const bitstringStatusList = () => import('@digitalbazaar/vc-bitstring-status-lis
 // a cohort, small enough that it gzips down to a few dozen bytes when
 // mostly unset. See https://www.w3.org/TR/vc-bitstring-status-list/.
 const STATUS_LIST_LENGTH = 131072
+
+/**
+ * Locks a row until the transaction ends, for any process. A write that changes
+ * nothing, because SQLite has no SELECT ... FOR UPDATE and must hold its write
+ * lock before reading.
+ */
+async function lockRow(strapi: any, trx: any, table: 'profiles' | 'revocation_lists', id: number | string) {
+  await strapi.db.getConnection(table).where({ id }).update({ updated_at: strapi.db.connection.ref('updated_at') }).transacting(trx)
+}
 
 interface RevocationList {
   id: any
@@ -143,76 +153,118 @@ export const revocationListExtension = ({ strapi }: { strapi: any }) => ({
 
       return published || created
     } catch (error) {
-      console.error('Error creating status list credential:', error)
+      console.error(`Error creating status list credential: ${failureReason(error)}`)
       throw new ApplicationError(`Error creating status list credential: ${error.message}`)
     }
   },
 
   /**
    * Find the issuer's active revocation list, creating one if this is
-   * their first credential.
+   * their first credential or the last list is full.
    */
   async getOrCreateActiveListForIssuer(issuerId: number | string) {
-    const existing = await strapi.entityService.findMany('api::revocation-list.revocation-list', {
-      filters: { issuer: { id: issuerId }, statusPurpose: 'revocation' },
+    const active = async () => (await strapi.entityService.findMany('api::revocation-list.revocation-list', {
+      filters: { issuer: { id: issuerId }, statusPurpose: 'revocation', nextIndex: { $lt: STATUS_LIST_LENGTH } },
       status: 'published',
+      sort: { id: 'asc' },
+      limit: 1,
+    }))?.[0]
+
+    const existing = await active()
+    if (existing) return existing
+    // One at a time per issuer, or simultaneous issuances create a list each.
+    const list = await strapi.db.transaction(async ({ trx }) => {
+      await lockRow(strapi, trx, 'profiles', issuerId)
+      return (await active()) ?? this.createStatusListCredential(issuerId)
     })
-    if (existing && existing.length > 0) return existing[0]
-    return this.createStatusListCredential(issuerId)
+    await confirmSaved(strapi, 'api::revocation-list.revocation-list', { id: list.id })
+    return list
   },
 
   /**
-   * Reserve the next available index in a status list for a new credential.
+   * Take the next number of a status list; null when the list is full. It is
+   * one statement, so no two callers get the same number, in this process or
+   * in another, and it is not given back if the issuance fails later.
    */
-  async assignNextIndex(statusListId: number | string) {
-    const statusList = await strapi.entityService.findOne('api::revocation-list.revocation-list', statusListId)
-    if (!statusList) {
-      throw new ApplicationError('Status list not found')
-    }
-
-    const index = statusList.nextIndex ?? 0
-    const updated = await strapi.entityService.update('api::revocation-list.revocation-list', statusListId, {
-      data: { nextIndex: index + 1 },
-    })
-
-    // entityService.update() on a Draft & Publish content type does not
-    // necessarily mutate statusListId in place -- Strapi 5 can return a
-    // different id for the (still published) row. Callers that persist a
-    // relation to this status list (e.g. a newly issued credential) must
-    // use the id from this update's result, or the relation will point at
-    // a row that no longer resolves.
-    return { index, statusListId: updated?.id ?? statusListId }
+  async assignNextIndex(statusListId: number | string): Promise<number | null> {
+    const rows = await strapi.db.getConnection('revocation_lists')
+      .where({ id: statusListId })
+      .where('next_index', '<', STATUS_LIST_LENGTH)
+      .increment('next_index', 1)
+      .returning('next_index')
+    if (!Array.isArray(rows)) throw new ApplicationError('The database must support UPDATE ... RETURNING (PostgreSQL or SQLite)')
+    return rows.length ? rows[0].next_index - 1 : null
   },
-  
+
+  /**
+   * Reserve a place for a new credential: a list of its issuer and a number
+   * that no other credential has.
+   */
+  async reservePlace(issuerId: number | string): Promise<{ statusListId: number | string, statusListIndex: number }> {
+    for (;;) {
+      const { id } = await this.getOrCreateActiveListForIssuer(issuerId)
+      const index = await this.assignNextIndex(id)
+      // The counter can be behind the numbers in use: earlier versions
+      // wrote it without a lock.
+      if (index !== null && !(await this.credentialsAt(id, index)).length) return { statusListId: id, statusListIndex: index }
+    }
+  },
+
+  /** Credentials with this number. More than one only if an earlier version repeated it. */
+  async credentialsAt(statusListId: number | string, statusListIndex: number) {
+    return strapi.db.query('api::credential.credential').findMany({
+      where: { statusList: { id: statusListId }, statusListIndex },
+      select: ['id', 'credentialId', 'revoked'],
+    })
+  },
+
+  /**
+   * How many other credentials would stop being valid if this one is revoked,
+   * because they share its number. None if the number is already revoked.
+   */
+  async othersRevokedWith(credential: any): Promise<number> {
+    if (await this.checkStatusInList(credential.statusList, credential.statusListIndex)) return 0
+    const sharing = await this.credentialsAt(credential.statusList.id, credential.statusListIndex)
+    return sharing.filter(other => other.credentialId !== credential.credentialId && !other.revoked).length
+  },
+
   /**
    * Update a status list to revoke a credential
    */
   async revokeCredentialInStatusList(statusListId: number | string, statusListIndex: number) {
     try {
-      // Find the status list
-      const statusList = await strapi.entityService.findOne('api::revocation-list.revocation-list', statusListId)
-
-      if (!statusList) {
-        throw new ApplicationError('Status list not found')
-      }
-
       const { createList, decodeList } = await bitstringStatusList()
-      const list = statusList.encodedList
-        ? await decodeList({ encodedList: statusList.encodedList })
-        : await createList({ length: STATUS_LIST_LENGTH })
-      list.setStatus(statusListIndex, true)
-
-      // Update the status list
-      await strapi.entityService.update('api::revocation-list.revocation-list', statusListId, {
-        data: {
-          encodedList: await list.encode(),
-          lastUpdated: new Date()
+      // The whole list is read, changed and written: one at a time, or two
+      // simultaneous revocations lose one of them.
+      await strapi.db.transaction(async ({ trx }) => {
+        await lockRow(strapi, trx, 'revocation_lists', statusListId)
+        const statusList = await strapi.entityService.findOne('api::revocation-list.revocation-list', statusListId)
+        if (!statusList) {
+          throw new ApplicationError('Status list not found')
         }
+
+        const list = statusList.encodedList
+          ? await decodeList({ encodedList: statusList.encodedList })
+          : await createList({ length: STATUS_LIST_LENGTH })
+        list.setStatus(statusListIndex, true)
+
+        await strapi.entityService.update('api::revocation-list.revocation-list', statusListId, {
+          data: {
+            encodedList: await list.encode(),
+            lastUpdated: new Date()
+          }
+        })
       })
+
+      // Read it back: the update does not fail if its commit is lost.
+      const saved = await strapi.entityService.findOne('api::revocation-list.revocation-list', statusListId)
+      if (!(await this.checkStatusInList(saved, statusListIndex))) {
+        throw new ApplicationError('The status list was not saved')
+      }
 
       return true
     } catch (error) {
-      console.error('Error revoking credential in status list:', error)
+      console.error(`Error revoking credential in status list: ${failureReason(error)}`)
       throw new ApplicationError(`Error revoking credential in status list: ${error.message}`)
     }
   }
