@@ -16,6 +16,7 @@ const localProfileKey = (verificationMethod: string, baseUrl: string) => {
   const match = verificationMethod.slice(base.length).match(/^\/api\/profiles\/(\d+)\/keys(?:\/(\d+))?$/);
   return match ? { base, profileId: match[1], keyId: match[2] } : null;
 };
+import { failureReason } from '../../../utils/issuance-outcome'
 import { documentMismatches } from '../../../utils/signed-content'
 import { createRecipientIdentity } from '../../../utils/recipient-identity'
 import { isLocalDid, issuerDidDocument, profileDid } from '../../../utils/issuer-did'
@@ -699,7 +700,7 @@ export default ({ strapi }) => ({
       
       return JSON.parse(JSON.stringify(obCredential))
     } catch (error) {
-      console.error('Error serializing credential:', error)
+      console.error(`Error serializing credential: ${failureReason(error)}`)
       throw error
     }
   },

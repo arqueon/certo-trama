@@ -212,6 +212,8 @@ doesn't.**
 - **Audit log**: `api::audit-log-entry.audit-log`'s `record()` is called at
   credential issuance/revocation and achievement creation - see
   [known-issues-and-dev-notes.md](./known-issues-and-dev-notes.md) item 5.
+  For issuing, renewing and revoking it is written after the action and does
+  not block it: if it fails, the server log keeps who did what.
   It's not comprehensive (not every mutating action is recorded) and there's
   no admin-panel UI beyond the raw content-manager view of the entries.
 - **Backup/restore**: `npm run backup`/`npm run restore` (DB-native -

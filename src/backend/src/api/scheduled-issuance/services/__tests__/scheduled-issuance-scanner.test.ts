@@ -2,16 +2,19 @@ import scannerFactory from '../scheduled-issuance-scanner';
 
 describe('ScheduledIssuanceScanner', () => {
   let scanner: ReturnType<typeof scannerFactory>;
+  const updateMany = jest.fn();
 
   beforeEach(() => {
+    updateMany.mockResolvedValue({ count: 1 });
     global.strapi = {
+      db: { query: () => ({ updateMany }) },
       entityService: {
         findMany: jest.fn(),
         findOne: jest.fn(),
         update: jest.fn(),
       },
       service: jest.fn().mockReturnValue({
-        issue: jest.fn().mockResolvedValue({ id: 10, credentialId: 'urn:uuid:issued-1' }),
+        issue: jest.fn().mockResolvedValue({ credential: { id: 10, credentialId: 'urn:uuid:issued-1' } }),
         findOrCreateRecipientProfile: jest.fn().mockResolvedValue({ id: 5, email: 'r@example.com' }),
         record: jest.fn(),
       }),
@@ -44,6 +47,14 @@ describe('ScheduledIssuanceScanner', () => {
   });
 
   describe('processOne', () => {
+    it('leaves alone an item that another scan already took', async () => {
+      updateMany.mockResolvedValue({ count: 0 });
+      expect(await scanner.processOne({ id: 1, achievementId: 1, recipientEmail: 'a@b.com' })).toBeNull();
+      expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 1, status: 'pending' } }));
+      expect(global.strapi.entityService.findOne).not.toHaveBeenCalled();
+      expect(global.strapi.entityService.update).not.toHaveBeenCalled();
+    });
+
     it('should mark as failed when achievement not found', async () => {
       (global.strapi.entityService.findOne as jest.Mock).mockResolvedValue(null);
       const item = { id: 1, achievementId: 99, recipientEmail: 'a@b.com' };
@@ -70,7 +81,7 @@ describe('ScheduledIssuanceScanner', () => {
 
     it('should issue credential and mark as issued when achievement exists', async () => {
       const mockAchievement = { id: 1, achievementType: 'Test Badge', creator: { id: 2 } };
-      const mockIssued = { id: 10, credentialId: 'urn:uuid:issued-1' };
+      const mockIssued = { credential: { id: 10, credentialId: 'urn:uuid:issued-1' } };
       const mockRecipient = { id: 5, email: 'a@b.com' };
 
       (global.strapi.entityService.findOne as jest.Mock).mockResolvedValue(mockAchievement);
@@ -94,7 +105,7 @@ describe('ScheduledIssuanceScanner', () => {
       );
     });
 
-    it('should mark as failed and log error when issue throws', async () => {
+    it('should mark as failed, without the internal reason, when issue throws', async () => {
       (global.strapi.entityService.findOne as jest.Mock).mockResolvedValue({ id: 1 });
       const mockCredService = {
         issue: jest.fn().mockRejectedValue(new Error('signing key missing')),
@@ -108,7 +119,7 @@ describe('ScheduledIssuanceScanner', () => {
       expect(result).toBe(false);
       expect(global.strapi.entityService.update).toHaveBeenCalledWith(
         expect.anything(), 2,
-        expect.objectContaining({ data: expect.objectContaining({ status: 'failed', failureReason: 'signing key missing' }) }),
+        expect.objectContaining({ data: expect.objectContaining({ status: 'failed', failureReason: expect.stringMatching(/may have been created/) }) }),
       );
     });
   });
@@ -128,7 +139,7 @@ describe('ScheduledIssuanceScanner', () => {
       (global.strapi.entityService.findMany as jest.Mock).mockResolvedValue(dueItems);
       (global.strapi.entityService.findOne as jest.Mock).mockResolvedValue({ id: 1, achievementType: 'Badge' });
       const mockCredService = {
-        issue: jest.fn().mockResolvedValue({ id: 10, credentialId: 'urn:uuid:x' }),
+        issue: jest.fn().mockResolvedValue({ credential: { id: 10, credentialId: 'urn:uuid:x' } }),
         findOrCreateRecipientProfile: jest.fn().mockResolvedValue({ id: 5 }),
       };
       (global.strapi.service as jest.Mock).mockImplementation(() => ({

@@ -10,6 +10,7 @@ contributors a shared, accurate picture of the system as it exists today.
 | [frontend.md](./frontend.md) | Nuxt 3 app: pages, state, API client, auth |
 | [backend.md](./backend.md) | Strapi 5 app: content types, services, config, auth |
 | [strapi-and-credentials.md](./strapi-and-credentials.md) | How Strapi is used specifically to issue and send out credentials (email, signing, certificates) |
+| [numeros-de-revocacion.md](./numeros-de-revocacion.md) | Números repetidos en la lista de estado: qué los causaba, qué hace `revoke` con ellos y consulta para contarlos |
 | [open-badges.md](./open-badges.md) | Open Badges 3.0 / Verifiable Credentials implementation: serialization, signing, verification, import |
 | [tool-agnostic.md](./tool-agnostic.md) | Current Strapi coupling and what a real "swap the backend" abstraction would require |
 | [known-issues-and-dev-notes.md](./known-issues-and-dev-notes.md) | Bugs, inconsistencies, stubs and security gaps found while documenting the system — read this before making security- or production-readiness claims |
