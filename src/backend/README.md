@@ -40,12 +40,22 @@ This is a Strapi TypeScript backend for the Certo application, a digital certifi
 
 ### Achievements
 
-- `GET /api/achievements` - Get all achievements
-- `GET /api/achievements/:id` - Get a specific achievement
-- `GET /api/achievements/:id/credentials` - Get credentials for an achievement
+- `GET /api/achievements` - Get all achievements (public, paginated, max 50 per page)
+- `GET /api/achievements/:id` - Get a specific achievement (public)
+- `GET /api/achievements/creator/:creatorId` - Get achievements by creator ID (public, ordered by `id:asc`, paginated with `meta.pagination`, max 50 per page)
+- `GET /api/achievements/:id/credentials` - Get public credentials for an achievement (public, ordered by `id:asc`, paginated with `meta.pagination`, max 50 per page)
 - `POST /api/achievements` - Create a new achievement
 - `PUT /api/achievements/:id` - Update an achievement
 - `DELETE /api/achievements/:id` - Delete an achievement
+
+### Public Read Query Limits
+
+Public content-API read routes (`GET /api/achievements`, `GET /api/achievements/:id`, `GET /api/evidences`, `GET /api/evidences/:id`, `GET /api/endorsements`, `GET /api/endorsements/:id`, plus `/api/achievements/creator/:creatorId` and `/api/achievements/:id/credentials`) enforce an explicit query allowlist and page-size cap (`src/utils/public-query.ts`):
+
+- **Pagination:** default `25` on collection routes (`50` on `/creator/:creatorId` and `/:id/credentials`), clamped silently to a maximum of **`50`** per page (reflected in `meta.pagination`). Non-positive (`<= 0`, e.g. `limit=-1`) or malformed pagination values return `400`.
+- **Populate:** `populate=*` expands to a flat depth-1 allowlist (media scalars, allowed components, and public profile fields on `creator`/`endorser`). Nested media/component populates (such as `image.related`), polymorphic `on` fragments, `populate=deep`, and depth > 2 return `400`.
+- **Fields / Filters / Sort:** restricted to public scalar fields, allowed component fields, and public identity fields on `creator`/`endorser`. JSON columns (`tags` on achievements; `type` and `claim` on endorsements) remain readable via `fields` and responses, but return `400` in `filters`/`sort` on both SQLite and PostgreSQL (avoiding engine-specific PostgreSQL `jsonb` `500` errors; no consumer filters by them). Disallowed fields/relations return `400`.
+- **Ignored parameters:** `locale`, `publicationState`, and unknown top-level query keys are ignored without error and are not forwarded to the database query.
 
 ### Revocation
 

@@ -386,7 +386,18 @@ function handleCsvButtonClick() {
 <template>
   <div class="max-w-3xl mx-auto">
     <NAlert v-if="badgeError" variant="error" class="mb-6">
-      {{ badgeError }}
+      <div class="flex items-center justify-between gap-4">
+        <span>{{ badgeError }}</span>
+        <NButton
+          type="button"
+          size="sm"
+          variant="outline"
+          data-testid="retry-load-badges"
+          @click="loadBadges"
+        >
+          Retry
+        </NButton>
+      </div>
     </NAlert>
 
     <div v-if="isLoadingBadges" class="flex justify-center py-12">
@@ -522,7 +533,7 @@ function handleCsvButtonClick() {
         </div>
 
         <!-- Badge Selection Grid -->
-        <div v-else-if="!selectedBadge" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        <div v-else-if="!selectedBadge && !badgeError" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           <div
             v-for="badge in badges"
             :key="badge.id"

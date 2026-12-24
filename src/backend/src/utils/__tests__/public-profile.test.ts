@@ -1,4 +1,5 @@
-import { creatorQueryIsPublic, narrowCreatorPopulate, publicAchievement } from '../public-profile'
+import { narrowCreatorPopulate, publicAchievement } from '../public-profile'
+import { achievementPublicQueryPolicy, preparePublicQuery } from '../public-query'
 import { publicVerification } from '../../api/credential/services/holder-access'
 
 const issuer = {
@@ -65,15 +66,16 @@ describe('documents and queries', () => {
   })
 
   it('accepts creator filters on public fields only', () => {
-    expect(creatorQueryIsPublic({ filters: { creator: { id: 3 } } })).toBe(true)
-    expect(creatorQueryIsPublic({ filters: { name: 'x' }, populate: { creator: { populate: 'image' } } })).toBe(true)
-    expect(creatorQueryIsPublic({ filters: { creator: { email: { $startsWith: 'a' } } } })).toBe(false)
-    expect(creatorQueryIsPublic({ filters: { $or: [{ creator: { owner: { email: 'a' } } }] } })).toBe(false)
-    expect(creatorQueryIsPublic({ sort: 'creator.email:asc' })).toBe(false)
-    expect(creatorQueryIsPublic({ sort: { creator: { email: 'asc' } } })).toBe(false)
-    expect(creatorQueryIsPublic({ sort: ['name:asc', 'creator.name:desc'] })).toBe(true)
-    expect(creatorQueryIsPublic({ sort: { creator: { name: 'asc' } } })).toBe(true)
-    expect(creatorQueryIsPublic({ populate: { creator: { filters: { email: 'a' } } } })).toBe(false)
+    const policy = achievementPublicQueryPolicy()
+    expect(preparePublicQuery({ filters: { creator: { id: 3 } } }, policy).ok).toBe(true)
+    expect(preparePublicQuery({ filters: { name: 'x' }, populate: { creator: { populate: 'image' } } }, policy).ok).toBe(true)
+    expect(preparePublicQuery({ filters: { creator: { email: { $startsWith: 'a' } } } }, policy).ok).toBe(false)
+    expect(preparePublicQuery({ filters: { $or: [{ creator: { owner: { email: 'a' } } }] } }, policy).ok).toBe(false)
+    expect(preparePublicQuery({ sort: 'creator.email:asc' }, policy).ok).toBe(false)
+    expect(preparePublicQuery({ sort: { creator: { email: 'asc' } } }, policy).ok).toBe(false)
+    expect(preparePublicQuery({ sort: ['name:asc', 'creator.name:desc'] }, policy).ok).toBe(true)
+    expect(preparePublicQuery({ sort: { creator: { name: 'asc' } } }, policy).ok).toBe(true)
+    expect(preparePublicQuery({ populate: { creator: { filters: { email: 'a' } } } }, policy).ok).toBe(false)
   })
 
   it('narrows creator populate options to public fields and image url only', () => {

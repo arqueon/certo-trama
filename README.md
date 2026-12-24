@@ -281,6 +281,8 @@ The API follows the Open Badges 3.0 specification. Swagger UI (OpenAPI) is avail
 - `POST /api/endorsements` - Create credential endorsements
 - `POST /api/evidence` - Attach evidence to credentials
 
+> **Public read query limits:** Public read endpoints (`GET /api/achievements`, `GET /api/evidences`, `GET /api/endorsements`, their single-item routes, `/api/achievements/creator/:creatorId`, and `/api/achievements/:id/credentials`) enforce an allowlist for `populate`/`fields`/`filters`/`sort` and cap page sizes to **50** (`meta.pagination` reports `page`, `pageSize`, `pageCount`, and `total`). See [src/backend/README.md](src/backend/README.md#public-read-query-limits) for details.
+
 ### Data Models
 
 - **Achievement**: Badge template/definition (Badge Class in Open Badges 3.0)

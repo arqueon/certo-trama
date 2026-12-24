@@ -724,27 +724,96 @@ export class ApiClient {
   }
 
   /**
-   * Get available badges that can be issued
+   * Get available badges that can be issued (walks all pages in deterministic
+   * id:asc order, deduplicates by id, and propagates load/truncation errors)
    */
   async getAvailableBadges() {
-    try {
+    const pageSize = 50
+    // Strictly below both Strapi's defaultLimit (25) and pageSize (50): if an
+    // older Certo backend omits `meta` during a staged rollout, only a shorter
+    // page-1 array can be guaranteed not to have been silently truncated.
+    const legacyUnpaginatedSafeLimit = 25
+    const maxPages = 100
+    const allBadges: any[] = []
+    const seenIds = new Set<string | number>()
+    let page = 1
+    let pageCount = 1
+    let total = 0
+
+    while (page <= pageCount) {
+      if (page > maxPages) {
+        throw new Error(`Too many badge pages to load (exceeded ${maxPages} pages)`)
+      }
+
       const response = await this.get<StrapiResponse<any>>('/api/achievements', {
         'populate': '*',
-        'filters[publishedAt][$notNull]': 'true'
+        'filters[publishedAt][$notNull]': 'true',
+        'sort': 'id:asc',
+        'pagination[page]': String(page),
+        'pagination[pageSize]': String(pageSize),
       })
 
-      if (!response.data) {
-        return { data: [], meta: { pagination: { page: 1, pageSize: 0, pageCount: 0, total: 0 } } }
+      const isArrayData = Array.isArray(response?.data)
+      const items = isArrayData
+        ? response.data
+        : response?.data
+          ? [response.data]
+          : []
+      for (const item of items) {
+        if (item?.id !== undefined && seenIds.has(item.id)) {
+          continue
+        }
+        if (item?.id !== undefined) {
+          seenIds.add(item.id)
+        }
+        allBadges.push(item)
       }
 
-      return {
-        data: Array.isArray(response.data) ? response.data : [response.data],
-        meta: response.meta
+      const hasMetaPagination = response?.meta !== undefined
+        && response?.meta !== null
+        && typeof response.meta === 'object'
+        && 'pagination' in response.meta
+      if (!hasMetaPagination) {
+        if (page === 1 && isArrayData && items.length < legacyUnpaginatedSafeLimit) {
+          total = allBadges.length
+          break
+        }
+        throw new Error('Incomplete badge listing: missing pagination metadata')
       }
+
+      const pagination = response.meta.pagination
+      if (
+        !pagination
+        || typeof pagination.pageCount !== 'number'
+        || !Number.isInteger(pagination.pageCount)
+        || pagination.pageCount < 0
+        || (pagination.pageCount === 0 && items.length > 0)
+      ) {
+        throw new Error('Incomplete badge listing: missing pagination metadata')
+      }
+
+      total = typeof pagination.total === 'number' ? pagination.total : allBadges.length
+      if (pagination.pageCount === 0) {
+        break
+      }
+      if (pagination.pageCount > maxPages) {
+        throw new Error(`Too many badge pages to load (exceeded ${maxPages} pages)`)
+      }
+
+      pageCount = pagination.pageCount
+      page += 1
     }
-    catch (error) {
-      console.error('Error fetching available badges:', error)
-      return { data: [], meta: { pagination: { page: 1, pageSize: 0, pageCount: 0, total: 0 } } }
+
+    return {
+      data: allBadges,
+      meta: {
+        pagination: {
+          page: 1,
+          pageSize: allBadges.length,
+          pageCount: allBadges.length > 0 ? 1 : 0,
+          total,
+        },
+      },
     }
   }
 

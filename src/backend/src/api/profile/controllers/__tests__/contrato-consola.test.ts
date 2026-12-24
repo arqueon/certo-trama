@@ -8,7 +8,8 @@ jest.mock('@strapi/strapi', () => ({
 }))
 
 import controllerFactory from '../profile'
-import { creatorQueryIsPublic, publicAchievement } from '../../../../utils/public-profile'
+import { publicAchievement } from '../../../../utils/public-profile'
+import { achievementPublicQueryPolicy, preparePublicQuery } from '../../../../utils/public-query'
 
 const perfil = {
   id: 7, name: 'Organización A', email: 'correo@example.test', url: 'https://a.example.test',
@@ -36,7 +37,7 @@ describe('contrato con la consola: populate[creator] en los logros', () => {
   const query = { filters: { id: { $eq: '5' } }, fields: ['id'], populate: { creator: { fields: ['id'] } } }
 
   it('la consulta de la consola es aceptada con sesión de servicio', () => {
-    expect(creatorQueryIsPublic(query)).toBe(true)
+    expect(preparePublicQuery(query, achievementPublicQueryPolicy()).ok).toBe(true)
   })
 
   it('el creador llega con su id numérico, y sin correo ni propietario', () => {

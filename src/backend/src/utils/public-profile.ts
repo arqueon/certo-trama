@@ -12,7 +12,7 @@ const KEY_FIELDS = ['identifier', 'type', 'controller', 'expirationDate', 'revok
 // SPKI that migrated rows hold in this field. A secret key matches none.
 const PUBLIC_MULTIBASE = /^(z6Mk|z6LS|zDn|zQ3s|MCowBQYDK2Vw)[A-Za-z0-9+/=]{40,}$/
 // didSlug only exists on instances that give each issuer its own did:web.
-const PROFILE_FIELDS = ['id', 'name', 'url', 'description', 'did', 'didSlug']
+export const PROFILE_FIELDS = ['id', 'name', 'url', 'description', 'did', 'didSlug'] as const
 
 /** A named member is not enough: a malformed row could nest anything under it. */
 function isPlain(value: any): boolean {
@@ -20,7 +20,7 @@ function isPlain(value: any): boolean {
   return value === null || value instanceof Date || ['string', 'number', 'boolean'].includes(typeof value)
 }
 
-function pick(source: Record<string, any>, names: string[]) {
+function pick(source: Record<string, any>, names: readonly string[]) {
   return Object.fromEntries(names.filter(name => source[name] !== undefined && isPlain(source[name]))
     .map(name => [name, source[name]]))
 }
@@ -107,44 +107,7 @@ export function publicDocument<T>(node: T): T {
     [key, /(^|[/#:])(issuer|creator)$/.test(key) ? publicDocumentProfile(value) : publicDocument(value)])) as T
 }
 
-const CREATOR_FILTERS = ['id', 'documentId', 'name', 'did', 'didSlug']
-
-/**
- * Public achievement queries may filter on the creator, but only by its public
- * fields: a filter on a private one (the email) would answer yes/no about it.
- */
-export function creatorQueryIsPublic(query: any): boolean {
-  const walkFilters = (node: any): boolean => {
-    if (!node || typeof node !== 'object') return true
-    return Object.entries(node).every(([key, value]) => {
-      if (key === 'creator' && value && typeof value === 'object') {
-        return Object.entries(value as object).every(([field, inner]) =>
-          field.startsWith('$') ? walkFilters({ creator: inner }) : CREATOR_FILTERS.includes(field))
-      }
-      return walkFilters(value)
-    })
-  }
-  // populate[creator][filters] filters the relation the same way.
-  const populatedCreator = query?.populate?.creator
-  const populateFiltersCreator = populatedCreator && typeof populatedCreator === 'object'
-    && JSON.stringify(populatedCreator).includes('"filters"')
-  const sorts = ([] as any[]).concat(query?.sort ?? []).flatMap(entry => typeof entry === 'string' ? entry.split(',') : [entry])
-  const sortsOnPublicFields = sorts.every(entry => {
-    if (typeof entry === 'string') {
-      const path = entry.trim().split(':')[0].split('.')
-      return path[0] !== 'creator' || path.length === 1 || CREATOR_FILTERS.includes(path[1])
-    }
-    if (entry && typeof entry === 'object' && 'creator' in entry) {
-      const creatorSort = (entry as any).creator
-      return Boolean(creatorSort && typeof creatorSort === 'object'
-        && Object.keys(creatorSort).every(field => CREATOR_FILTERS.includes(field)))
-    }
-    return true
-  })
-  return walkFilters(query?.filters) && !populateFiltersCreator && sortsOnPublicFields
-}
-
-const PUBLIC_PROFILE_FIELDS = new Set(PROFILE_FIELDS)
+const PUBLIC_PROFILE_FIELDS = new Set<string>(PROFILE_FIELDS)
 
 function creatorWantsImage(populate: any): boolean {
   if (!populate) return false
