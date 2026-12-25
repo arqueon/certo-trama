@@ -1,4 +1,9 @@
-export default ({ env }) => ({
+import { buildBaseSmtpTlsConfig } from '../src/bootstrap/smtp-tls';
+
+export default ({ env }) => {
+  const smtpTls = buildBaseSmtpTlsConfig(env);
+
+  return {
   documentation: {
     enabled: true,
     config: {
@@ -102,8 +107,9 @@ export default ({ env }) => ({
         // Defaults suit both Ethereal (opportunistic STARTTLS on 587) and
         // Mailhog (plain SMTP, no TLS support) without extra config.
         secure: env.bool('SMTP_SECURE', false), // true for 465, false for other ports
-        requireTLS: env.bool('SMTP_REQUIRE_TLS', false), // force STARTTLS; Mailhog can't do this
+        requireTLS: smtpTls.requireTLS, // force STARTTLS; Mailhog can't do this
         ignoreTLS: false, // Don't ignore TLS
+        ...(smtpTls.tls ? { tls: smtpTls.tls } : {}),
       },
       settings: {
         defaultFrom: env('SMTP_FROM', 'gw7t4cqccle4qv53@ethereal.email'),
@@ -111,4 +117,5 @@ export default ({ env }) => ({
       },
     },
   },
-});
+  };
+};

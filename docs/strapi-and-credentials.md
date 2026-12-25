@@ -116,6 +116,78 @@ if unset. `requireTLS` now defaults to `false` instead of `true`, since
 Mailhog doesn't support STARTTLS. See
 [known-issues-and-dev-notes.md](./known-issues-and-dev-notes.md) item 7.
 
+Two optional, neutral TLS variables are also supported without disabling TLS
+verification (there is no option to skip certificate checks):
+
+- `SMTP_TLS_CA_FILE` — path to a PEM file containing one or more X.509
+  certificates (for example, an institutional CA or a pinned self-signed
+  certificate). In Node.js `tls.connect`, setting `ca` **replaces** the default
+  system/Mozilla root CA store for SMTP connections rather than appending to it,
+  so only certificates chained to (or matching) that PEM are trusted.
+- `SMTP_TLS_SERVERNAME` — expected server hostname (SNI and certificate CN/SAN
+  check) when connecting via an address that does not match the certificate.
+
+**Startup behavior and fail-closed handling:**
+`config/plugins.ts` never reads `SMTP_TLS_CA_FILE` from disk, so `strapi build`,
+`strapi console`, type generation, database migrations, and `scripts/fresh-install.js`
+still work when the runtime PEM path does not exist (for example during image
+builds). While `config/plugins.ts` is loaded, `SMTP_TLS_CA_FILE` initializes
+`tls.ca` to `[]` (rejects every certificate, including system roots and
+`NODE_EXTRA_CA_CERTS`). Then, in `src/index.ts`'s `bootstrap()` hook — right
+after `@strapi/email`'s own bootstrap creates the provider — `bootstrap/smtp-tls.ts`
+reads and validates every `CERTIFICATE` block with `crypto.X509Certificate`
+(discarding non-certificate blocks such as an accidentally appended private key):
+
+- If the file is missing, unreadable, not a regular file, empty, truncated, or
+  contains any invalid X.509 block (including a second corrupted block), a loud
+  `strapi.log.error` is emitted naming `SMTP_TLS_CA_FILE` and the path (never
+  file contents), and the email provider is replaced with a fail-closed stub.
+  Credential issuance, verification, and revocation keep running; every email
+  send fails immediately without plaintext or default-CA fallback.
+- If a certificate is already expired, an `error` is logged with the subject,
+  path, and `validTo` date; if it expires within 30 days, a `warn` is logged.
+
+**Interaction with `requireTLS` and `SMTP_SECURE`:**
+In the installed `nodemailer` (6.9.1), `providerOptions.tls` is forwarded
+verbatim to `tls.connect` on both `STARTTLS` (`secure: false`) and implicit TLS
+(`secure: true`, where `resolveHostname` preserves `tls.servername`).
+`requireTLS` only forces `STARTTLS` (failing with `ECONNECTION` if `EHLO` fails
+or `ETLS` if `STARTTLS` is rejected) and does not alter `tls` options.
+Whenever either `SMTP_TLS_CA_FILE` or `SMTP_TLS_SERVERNAME` is set and
+`SMTP_SECURE` is not `'true'`, `requireTLS` is **forced to `true`** even if
+`SMTP_REQUIRE_TLS` is omitted or false (note also that Strapi's `env.bool` only
+treats the exact lowercase literal `'true'` as true; `'TRUE'` and `'1'` are
+evaluated as `false`). When both variables are unset or blank, no `tls` key is
+added and `requireTLS` keeps reading `SMTP_REQUIRE_TLS` unchanged.
+
+**Certificate rotation and container mounting:**
+1. **Restart required:** `SMTP_TLS_CA_FILE` is read once during `bootstrap()`.
+   Rotating the certificate requires restarting the backend.
+2. **Pinned self-signed renewals break email until rotated:** When a self-signed
+   leaf certificate is pinned directly, renewing it on the mail server causes
+   `self-signed certificate` failures until the PEM file is updated and the
+   backend restarts. Watch startup logs for the 30-day expiration warning and
+   expired-certificate error.
+3. **Same-`Subject` bundle ordering trap:** Concatenating old and new
+   certificates in one PEM file only covers a transition automatically when they
+   have distinct `Subject` values (or matching `AKI`/`SKI` extensions in both
+   certs). When two self-signed certificates share the same `Subject` without
+   matching `AKI`/`SKI` (common on CN renewals), OpenSSL/Node only matches the
+   new server certificate if the **new certificate appears first** in the PEM
+   file; if the old certificate comes first, verification fails with
+   `self-signed certificate`. Always put the new certificate first during a
+   rotation.
+4. **Switching to a publicly trusted CA:** Remove `SMTP_TLS_CA_FILE` (and
+   `SMTP_TLS_SERVERNAME` if the server hostname now matches) and restart, because
+   `ca` replaces Node's default CA store rather than appending to it.
+5. **Mounting in containers / Kubernetes:** Mount the PEM read-only at runtime
+   (for example `- ./certs/smtp-ca.pem:/etc/certo/smtp-ca.pem:ro` in Docker
+   Compose, or a `Secret`/`ConfigMap` volume mount in Kubernetes) and point
+   `SMTP_TLS_CA_FILE` to that path. Note that
+   `helm/certo/templates/backend-deployment.yaml` currently only exposes
+   `SMTP_HOST` and `SMTP_PORT`, so Helm users must add the extra env vars and
+   volume mount to the chart/values overlay.
+
 ## The second, unused email code path was removed
 
 `src/backend/src/api/credential/services/notification.ts` used to define
