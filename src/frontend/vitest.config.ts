@@ -13,8 +13,10 @@ export default defineVitestProject({
     },
     include: [
       'app/components/__tests__/**/*.nuxt.spec.ts',
+      'app/pages/__tests__/**/*.nuxt.spec.ts',
       'app/middleware/__tests__/**/*.spec.ts',
       'app/api/__tests__/**/*.spec.ts',
+      'app/utils/__tests__/**/*.spec.ts',
     ]
   }
 })
