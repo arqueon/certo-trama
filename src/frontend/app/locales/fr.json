@@ -300,7 +300,86 @@
     "addRecipient": "Ajouter un destinataire",
     "issue": "Émettre les justificatifs",
     "success": "Certificats émis avec succès",
-    "error": "Échec de l'émission des certificats"
+    "error": "Échec de l'émission des certificats",
+    "results": {
+      "heading": "Résultats de l'émission par lot",
+      "caption": "Résultat de l'émission par destinataire",
+      "dismiss": "Fermer",
+      "unknownRecipient": "Destinataire #{index}",
+      "metaExpires": "Expire le {date}",
+      "actions": {
+        "loadNotIssued": "Recharger les non émis dans le formulaire",
+        "copyCheckList": "Copier la liste à vérifier",
+        "copiedCheckList": "Liste à vérifier copiée",
+        "signInAgain": "Se reconnecter"
+      },
+      "guidance": {
+        "notIssued": "Non émis : rechargez-les dans le formulaire pour corriger et renvoyer uniquement ces lignes.",
+        "checkBeforeRetry": "À vérifier : copiez cette liste de référence et vérifiez les justificatifs existants avant de réémettre."
+      },
+      "checkListHeader": "Vérifier avant de réessayer (liste de référence — ne pas importer comme lot)",
+      "columns": {
+        "recipient": "Destinataire",
+        "status": "Statut",
+        "details": "Détails"
+      },
+      "counts": {
+        "issuedOne": "{count} justificatif émis",
+        "issuedOther": "{count} justificatifs émis",
+        "issuedNoEmailOne": "{count} justificatif émis sans e-mail",
+        "issuedNoEmailOther": "{count} justificatifs émis sans e-mail",
+        "notIssuedOne": "{count} justificatif non émis",
+        "notIssuedOther": "{count} justificatifs non émis",
+        "checkBeforeRetryOne": "{count} à vérifier avant de réessayer",
+        "checkBeforeRetryOther": "{count} à vérifier avant de réessayer"
+      },
+      "status": {
+        "issued": "Émis",
+        "issuedNoEmail": "Émis (e-mail non envoyé)",
+        "notIssued": "Non émis",
+        "checkBeforeRetry": "Vérifier avant de réessayer"
+      },
+      "detail": {
+        "issued": "Justificatif émis.",
+        "issuedNoEmail": "Le justificatif a déjà été émis ; ne le réémettez pas. L'e-mail de notification n'a pas pu être envoyé.",
+        "notIssued": "Aucun justificatif n'a été créé.",
+        "checkCreatedUnfinished": "Le justificatif a été créé, mais son émission ne s'est pas terminée. Vérifiez-le avant de réémettre.",
+        "checkUnknown": "Impossible de confirmer si le justificatif a été créé. Vérifiez avant de réémettre."
+      },
+      "serverReasons": {
+        "invalidEmail": "Adresse e-mail invalide.",
+        "invalidRecipients": "La liste des destinataires est absente ou invalide.",
+        "missingAchievement": "La sélection d'un badge est obligatoire.",
+        "achievementNotFound": "Le badge sélectionné est introuvable.",
+        "creatorNotFound": "Le profil émetteur de ce badge est introuvable.",
+        "forbidden": "Vous n'avez pas l'autorisation d'émettre ce justificatif.",
+        "unauthorized": "Votre session n'est pas valide ou a expiré.",
+        "invalidExpirationDate": "Date d'expiration invalide."
+      },
+      "summary": {
+        "allIssuedTitle": "Justificatifs émis",
+        "allIssuedBody": "Tous les justificatifs du lot ont été émis.",
+        "issuedNoEmailTitle": "Justificatifs émis, mais certains e-mails n'ont pas pu être envoyés",
+        "issuedNoEmailBody": "Ne réémettez pas ces justificatifs. Seul l'envoi de l'e-mail de notification n'a pas abouti.",
+        "partialTitle": "Lot traité avec certains justificatifs non émis",
+        "partialBody": "Vérifiez chaque destinataire ci-dessous. Ne réémettez pas les justificatifs déjà marqués comme émis.",
+        "partialWithEmailWarningBody": "Vérifiez chaque destinataire ci-dessous. Ne réémettez pas les justificatifs marqués comme émis, y compris ceux dont l'e-mail n'a pas pu être envoyé.",
+        "allNotIssuedTitle": "Aucun justificatif n'a été émis",
+        "allNotIssuedBody": "Aucun justificatif n'a été créé pour ce lot. Corrigez les erreurs signalées avant de réessayer.",
+        "checkBeforeRetryTitle": "Vérifiez les résultats avant de réémettre",
+        "checkBeforeRetryBody": "Un ou plusieurs justificatifs ont peut-être été créés sans confirmation complète. Vérifiez les justificatifs existants avant de répéter."
+      },
+      "requestError": {
+        "notIssuedTitle": "Aucun justificatif n'a été émis",
+        "notIssuedBody": "La requête a été rejetée avant la création d'un justificatif. Corrigez le problème et réessayez.",
+        "sessionExpiredTitle": "Session expirée — aucun justificatif n'a été émis",
+        "sessionExpiredBody": "Reconnectez-vous pour continuer. Vos données ont été conservées pour réessayer ensuite.",
+        "createdUnfinishedTitle": "Vérifiez les justificatifs avant de réémettre",
+        "createdUnfinishedBody": "Au moins un justificatif a été créé, mais l'émission ne s'est pas terminée. Vérifiez les destinataires listés ci-dessous avant de répéter ce lot.",
+        "unknownTitle": "L'émission n'a pas pu être confirmée — vérifiez avant de réessayer",
+        "unknownBody": "On ignore si les justificatifs ont été créés. Vérifiez les destinataires listés ci-dessous avant de réémettre ce lot."
+      }
+    }
   },
   "about": {
     "title": "À propos de Certo",

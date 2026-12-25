@@ -300,7 +300,86 @@
     "addRecipient": "Adicionar destinatário",
     "issue": "Emitir credenciais",
     "success": "Certificados emitidos com sucesso",
-    "error": "Erro ao emitir certificados"
+    "error": "Erro ao emitir certificados",
+    "results": {
+      "heading": "Resultados da emissão em lote",
+      "caption": "Resultado da emissão por destinatário",
+      "dismiss": "Fechar",
+      "unknownRecipient": "Destinatário #{index}",
+      "metaExpires": "Expira em {date}",
+      "actions": {
+        "loadNotIssued": "Carregar não emitidas no formulário",
+        "copyCheckList": "Copiar lista para verificar",
+        "copiedCheckList": "Lista para verificar copiada",
+        "signInAgain": "Entrar novamente"
+      },
+      "guidance": {
+        "notIssued": "Não emitidas: carregue no formulário para corrigir e enviar apenas essas linhas.",
+        "checkBeforeRetry": "Para verificar: copie esta lista de referência e verifique as credenciais existentes antes de emitir novamente."
+      },
+      "checkListHeader": "Verificar antes de repetir (lista de referência — não importar como lote)",
+      "columns": {
+        "recipient": "Destinatário",
+        "status": "Status",
+        "details": "Detalhes"
+      },
+      "counts": {
+        "issuedOne": "{count} emitida",
+        "issuedOther": "{count} emitidas",
+        "issuedNoEmailOne": "{count} emitida sem e-mail",
+        "issuedNoEmailOther": "{count} emitidas sem e-mail",
+        "notIssuedOne": "{count} não emitida",
+        "notIssuedOther": "{count} não emitidas",
+        "checkBeforeRetryOne": "{count} para verificar antes de repetir",
+        "checkBeforeRetryOther": "{count} para verificar antes de repetir"
+      },
+      "status": {
+        "issued": "Emitida",
+        "issuedNoEmail": "Emitida (sem e-mail)",
+        "notIssued": "Não emitida",
+        "checkBeforeRetry": "Verificar antes de repetir"
+      },
+      "detail": {
+        "issued": "Credencial emitida.",
+        "issuedNoEmail": "A credencial já foi emitida; não a emita novamente. O e-mail de aviso não pôde ser enviado.",
+        "notIssued": "Nenhuma credencial foi criada.",
+        "checkCreatedUnfinished": "A credencial foi criada, mas a emissão não terminou. Verifique-a antes de emitir novamente.",
+        "checkUnknown": "Não foi possível confirmar se a credencial foi criada. Verifique antes de emitir novamente."
+      },
+      "serverReasons": {
+        "invalidEmail": "Endereço de e-mail inválido.",
+        "invalidRecipients": "A lista de destinatários está ausente ou é inválida.",
+        "missingAchievement": "Selecione um crachá para emitir.",
+        "achievementNotFound": "O crachá selecionado não foi encontrado.",
+        "creatorNotFound": "O perfil emissor deste crachá não foi encontrado.",
+        "forbidden": "Você não tem permissão para emitir esta credencial.",
+        "unauthorized": "Sua sessão não é válida ou expirou.",
+        "invalidExpirationDate": "Data de expiração inválida."
+      },
+      "summary": {
+        "allIssuedTitle": "Credenciais emitidas",
+        "allIssuedBody": "Todas as credenciais do lote foram emitidas.",
+        "issuedNoEmailTitle": "Credenciais emitidas, mas alguns e-mails de aviso não puderam ser enviados",
+        "issuedNoEmailBody": "Não emita estas credenciais novamente. Apenas o envio do e-mail de aviso não pôde ser concluído.",
+        "partialTitle": "Lote concluído com algumas credenciais não emitidas",
+        "partialBody": "Revise cada destinatário abaixo. Não reemita destinatários já marcados como emitidos.",
+        "partialWithEmailWarningBody": "Revise cada destinatário abaixo. Não reemita destinatários marcados como emitidos, incluindo aqueles cujo e-mail não pôde ser enviado.",
+        "allNotIssuedTitle": "Nenhuma credencial foi emitida",
+        "allNotIssuedBody": "Nenhuma credencial foi criada neste lote. Corrija os erros informados antes de tentar novamente.",
+        "checkBeforeRetryTitle": "Verifique os resultados antes de emitir novamente",
+        "checkBeforeRetryBody": "Uma ou mais credenciais podem ter sido criadas sem confirmação completa. Verifique as credenciais existentes antes de repetir."
+      },
+      "requestError": {
+        "notIssuedTitle": "Nenhuma credencial foi emitida",
+        "notIssuedBody": "A solicitação foi recusada antes de criar qualquer credencial. Corrija o problema e tente novamente.",
+        "sessionExpiredTitle": "Sessão expirada — nenhuma credencial foi emitida",
+        "sessionExpiredBody": "Entre novamente para continuar. Os dados do formulário foram mantidos para tentar novamente depois.",
+        "createdUnfinishedTitle": "Verifique as credenciais antes de emitir novamente",
+        "createdUnfinishedBody": "Pelo menos uma credencial foi criada, mas a emissão não terminou. Verifique os destinatários listados abaixo antes de repetir este lote.",
+        "unknownTitle": "Não foi possível confirmar a emissão — verifique antes de repetir",
+        "unknownBody": "Não se sabe se as credenciais foram criadas. Verifique os destinatários listados abaixo antes de emitir este lote novamente."
+      }
+    }
   },
   "about": {
     "title": "Sobre Certo",

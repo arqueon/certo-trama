@@ -309,7 +309,86 @@
     "addRecipient": "Add recipient",
     "issue": "Issue Credentials",
     "success": "Certificates issued successfully",
-    "error": "Failed to issue certificates"
+    "error": "Failed to issue certificates",
+    "results": {
+      "heading": "Batch issuance results",
+      "caption": "Issuance outcome per recipient",
+      "dismiss": "Dismiss",
+      "unknownRecipient": "Recipient #{index}",
+      "metaExpires": "Expires {date}",
+      "actions": {
+        "loadNotIssued": "Load not issued into form",
+        "copyCheckList": "Copy list to check",
+        "copiedCheckList": "Check list copied",
+        "signInAgain": "Sign in again"
+      },
+      "guidance": {
+        "notIssued": "Not issued: load them into the form to fix and send only those rows.",
+        "checkBeforeRetry": "To check: copy this reference list and verify existing credentials before issuing again."
+      },
+      "checkListHeader": "Check before retrying (reference list — do not import as a batch)",
+      "columns": {
+        "recipient": "Recipient",
+        "status": "Status",
+        "details": "Details"
+      },
+      "counts": {
+        "issuedOne": "{count} issued",
+        "issuedOther": "{count} issued",
+        "issuedNoEmailOne": "{count} issued without email",
+        "issuedNoEmailOther": "{count} issued without email",
+        "notIssuedOne": "{count} not issued",
+        "notIssuedOther": "{count} not issued",
+        "checkBeforeRetryOne": "{count} to check before retrying",
+        "checkBeforeRetryOther": "{count} to check before retrying"
+      },
+      "status": {
+        "issued": "Issued",
+        "issuedNoEmail": "Issued (email not sent)",
+        "notIssued": "Not issued",
+        "checkBeforeRetry": "Check before retrying"
+      },
+      "detail": {
+        "issued": "Credential issued.",
+        "issuedNoEmail": "The credential was already issued; do not issue it again. The notification email could not be sent.",
+        "notIssued": "No credential was created.",
+        "checkCreatedUnfinished": "The credential was created, but issuance did not finish. Check it before issuing again.",
+        "checkUnknown": "Could not confirm whether the credential was created. Check before issuing again."
+      },
+      "serverReasons": {
+        "invalidEmail": "Invalid email address.",
+        "invalidRecipients": "Recipient list is missing or invalid.",
+        "missingAchievement": "Badge selection is required.",
+        "achievementNotFound": "Selected badge was not found.",
+        "creatorNotFound": "Issuer profile for this badge was not found.",
+        "forbidden": "You do not have permission to issue this credential.",
+        "unauthorized": "Your session is not valid or has expired.",
+        "invalidExpirationDate": "Invalid expiration date."
+      },
+      "summary": {
+        "allIssuedTitle": "Credentials issued",
+        "allIssuedBody": "Every credential in the batch was issued.",
+        "issuedNoEmailTitle": "Credentials issued, but some notification emails could not be sent",
+        "issuedNoEmailBody": "Do not issue these credentials again. Only the notification email could not be sent.",
+        "partialTitle": "Batch finished with some credentials not issued",
+        "partialBody": "Review each recipient below. Do not re-issue recipients already marked as issued.",
+        "partialWithEmailWarningBody": "Review each recipient below. Do not re-issue recipients marked as issued, including those whose notification email could not be sent.",
+        "allNotIssuedTitle": "No credentials were issued",
+        "allNotIssuedBody": "No credentials were created for this batch. Fix the reported errors before trying again.",
+        "checkBeforeRetryTitle": "Check results before issuing again",
+        "checkBeforeRetryBody": "One or more credentials may have been created without a confirmed finish. Verify existing credentials before repeating any row."
+      },
+      "requestError": {
+        "notIssuedTitle": "No credentials were issued",
+        "notIssuedBody": "The request was rejected before creating any credential. Fix the issue and try again.",
+        "sessionExpiredTitle": "Session expired — no credentials were issued",
+        "sessionExpiredBody": "Sign in again to continue. Your form data was kept so you can retry after signing in.",
+        "createdUnfinishedTitle": "Check credentials before issuing again",
+        "createdUnfinishedBody": "At least one credential was created, but issuance did not finish. Verify the recipients listed below before repeating this batch.",
+        "unknownTitle": "Issuance could not be confirmed — check before retrying",
+        "unknownBody": "It is not known whether credentials were created. Check the recipients listed below before issuing this batch again."
+      }
+    }
   },
   "about": {
     "title": "About Certo",

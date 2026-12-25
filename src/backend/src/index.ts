@@ -4,6 +4,7 @@ import { setupPermissions } from './bootstrap/permissions-setup';
 import { warnIfDefaultAdminCredentials } from './bootstrap/default-credentials-warning';
 import { registerMonitoringRoutes } from './monitoring/routes';
 import { registerKeycloakProvider, syncKeycloakGrantConfig } from './bootstrap/keycloak-provider';
+import { configureSmtpTls } from './bootstrap/smtp-tls';
 import { createEventBus } from './utils/event-bus';
 
 /**
@@ -37,6 +38,11 @@ export default {
    * run jobs, or perform some special logic.
    */
   async bootstrap({ strapi }) {
+    // Load and validate SMTP_TLS_CA_FILE after plugin::email has booted.
+    // Never throws: invalid/missing files log a loud error and disable email
+    // delivery fail-closed without taking down issuance or verification.
+    configureSmtpTls(strapi);
+
     // The stored grant settings must follow the environment, not the other
     // way round (see syncKeycloakGrantConfig).
     await syncKeycloakGrantConfig(strapi);

@@ -300,7 +300,86 @@
     "addRecipient": "Empfänger hinzufügen",
     "issue": "Anmeldeinformationen ausstellen",
     "success": "Zertifikate erfolgreich ausgestellt",
-    "error": "Fehler beim Ausstellen von Zertifikaten"
+    "error": "Fehler beim Ausstellen von Zertifikaten",
+    "results": {
+      "heading": "Ergebnisse der Stapelausstellung",
+      "caption": "Ausstellungsergebnis je Empfänger",
+      "dismiss": "Schließen",
+      "unknownRecipient": "Empfänger #{index}",
+      "metaExpires": "Gültig bis {date}",
+      "actions": {
+        "loadNotIssued": "Nicht ausgestellte ins Formular laden",
+        "copyCheckList": "Prüfliste kopieren",
+        "copiedCheckList": "Prüfliste kopiert",
+        "signInAgain": "Erneut anmelden"
+      },
+      "guidance": {
+        "notIssued": "Nicht ausgestellt: Ins Formular laden, korrigieren und nur diese Zeilen senden.",
+        "checkBeforeRetry": "Zu prüfen: Kopieren Sie diese Referenzliste und prüfen Sie vorhandene Nachweise vor einer erneuten Ausstellung."
+      },
+      "checkListHeader": "Vor Wiederholung prüfen (Referenzliste — nicht als Stapel importieren)",
+      "columns": {
+        "recipient": "Empfänger",
+        "status": "Status",
+        "details": "Details"
+      },
+      "counts": {
+        "issuedOne": "{count} ausgestellt",
+        "issuedOther": "{count} ausgestellt",
+        "issuedNoEmailOne": "{count} ohne E-Mail ausgestellt",
+        "issuedNoEmailOther": "{count} ohne E-Mail ausgestellt",
+        "notIssuedOne": "{count} nicht ausgestellt",
+        "notIssuedOther": "{count} nicht ausgestellt",
+        "checkBeforeRetryOne": "{count} vor Wiederholung prüfen",
+        "checkBeforeRetryOther": "{count} vor Wiederholung prüfen"
+      },
+      "status": {
+        "issued": "Ausgestellt",
+        "issuedNoEmail": "Ausgestellt (ohne E-Mail)",
+        "notIssued": "Nicht ausgestellt",
+        "checkBeforeRetry": "Vor Wiederholung prüfen"
+      },
+      "detail": {
+        "issued": "Nachweis ausgestellt.",
+        "issuedNoEmail": "Der Nachweis wurde bereits ausgestellt; bitte nicht erneut ausstellen. Die Benachrichtigungs-E-Mail konnte nicht gesendet werden.",
+        "notIssued": "Es wurde kein Nachweis erstellt.",
+        "checkCreatedUnfinished": "Der Nachweis wurde erstellt, aber die Ausstellung wurde nicht abgeschlossen. Prüfen Sie ihn vor einer erneuten Ausstellung.",
+        "checkUnknown": "Es konnte nicht bestätigt werden, ob der Nachweis erstellt wurde. Prüfen Sie dies vor einer erneuten Ausstellung."
+      },
+      "serverReasons": {
+        "invalidEmail": "Ungültige E-Mail-Adresse.",
+        "invalidRecipients": "Die Empfängerliste fehlt oder ist ungültig.",
+        "missingAchievement": "Bitte wählen Sie ein Badge aus.",
+        "achievementNotFound": "Das ausgewählte Badge wurde nicht gefunden.",
+        "creatorNotFound": "Das Ausstellerprofil für dieses Badge wurde nicht gefunden.",
+        "forbidden": "Sie haben keine Berechtigung, diesen Nachweis auszustellen.",
+        "unauthorized": "Ihre Sitzung ist ungültig oder abgelaufen.",
+        "invalidExpirationDate": "Ungültiges Ablaufdatum."
+      },
+      "summary": {
+        "allIssuedTitle": "Nachweise ausgestellt",
+        "allIssuedBody": "Alle Nachweise dieses Stapels wurden ausgestellt.",
+        "issuedNoEmailTitle": "Nachweise ausgestellt, aber einige E-Mails konnten nicht gesendet werden",
+        "issuedNoEmailBody": "Stellen Sie diese Nachweise nicht erneut aus. Nur der Versand der Benachrichtigungs-E-Mail hat nicht geklappt.",
+        "partialTitle": "Stapel abgeschlossen, einige Nachweise wurden nicht ausgestellt",
+        "partialBody": "Prüfen Sie jeden Empfänger unten. Stellen Sie bereits ausgestellte Nachweise nicht erneut aus.",
+        "partialWithEmailWarningBody": "Prüfen Sie jeden Empfänger unten. Stellen Sie ausgestellte Nachweise nicht erneut aus, auch wenn die E-Mail nicht gesendet werden konnte.",
+        "allNotIssuedTitle": "Keine Nachweise ausgestellt",
+        "allNotIssuedBody": "Für diesen Stapel wurden keine Nachweise erstellt. Korrigieren Sie die gemeldeten Angaben und versuchen Sie es erneut.",
+        "checkBeforeRetryTitle": "Ergebnisse vor erneuter Ausstellung prüfen",
+        "checkBeforeRetryBody": "Ein oder mehrere Nachweise wurden möglicherweise ohne vollständige Bestätigung erstellt. Prüfen Sie vorhandene Nachweise, bevor Sie Zeilen wiederholen."
+      },
+      "requestError": {
+        "notIssuedTitle": "Keine Nachweise ausgestellt",
+        "notIssuedBody": "Die Anfrage wurde abgewiesen, bevor ein Nachweis erstellt wurde. Beheben Sie das Problem und versuchen Sie es erneut.",
+        "sessionExpiredTitle": "Sitzung abgelaufen — keine Nachweise ausgestellt",
+        "sessionExpiredBody": "Melden Sie sich erneut an, um fortzufahren. Ihre Formulareingaben wurden beibehalten.",
+        "createdUnfinishedTitle": "Nachweise vor erneuter Ausstellung prüfen",
+        "createdUnfinishedBody": "Mindestens ein Nachweis wurde erstellt, aber die Ausstellung wurde nicht abgeschlossen. Prüfen Sie die unten aufgeführten Empfänger, bevor Sie diesen Stapel wiederholen.",
+        "unknownTitle": "Ausstellung konnte nicht bestätigt werden — vor Wiederholung prüfen",
+        "unknownBody": "Es ist unklar, ob Nachweise erstellt wurden. Prüfen Sie die unten aufgeführten Empfänger, bevor Sie diesen Stapel erneut ausstellen."
+      }
+    }
   },
   "about": {
     "title": "Über Certo",

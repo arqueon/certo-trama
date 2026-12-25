@@ -1,5 +1,6 @@
 import { useRuntimeConfig } from '#app'
 import { useAuthStore } from '~/stores/auth'
+import { BatchIssueRequestError, parseBatchIssueErrorPayload } from '~/utils/issuance-results'
 
 interface StrapiImage {
   data?: {
@@ -245,12 +246,25 @@ export default () => {
 
       if (!response.ok) {
         const errorText = await response.text()
+        const contentType = response.headers?.get?.('content-type') ?? null
+        const { credentialCreated, serverMessage, isStrapiPreCreationError } = parseBatchIssueErrorPayload(
+          errorText,
+          { httpStatus: response.status, contentType },
+        )
         console.error('Failed to issue badges:', {
           status: response.status,
           statusText: response.statusText,
           error: errorText
         })
-        throw new Error(`Failed to issue badges: ${response.status} ${response.statusText}`)
+        throw new BatchIssueRequestError(
+          `Failed to issue badges: ${response.status} ${response.statusText}`,
+          {
+            httpStatus: response.status,
+            credentialCreated,
+            serverMessage,
+            isStrapiPreCreationError,
+          },
+        )
       }
       // Return the parsed response for per-recipient feedback
       return await response.json()
